@@ -1,0 +1,38 @@
+# Pinned so the project (and its postgres-data volume) keeps its name wherever this file lives.
+name: myhealth-be
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: myhealth
+      POSTGRES_USER: myhealth
+      POSTGRES_PASSWORD: myhealth
+    ports:
+      # Only reachable from this machine.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myhealth -d myhealth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # myhealth itself, for working on the frontend without a JDK or bootRun. Local development
+  # only: "local" profile (DEBUG logs). Stop it before ./gradlew bootRun (same ports).
+  myhealth:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/myhealth
+    ports:
+      # Only reachable from this machine.
+      - "127.0.0.1:8083:8083"
+      - "127.0.0.1:8093:8093"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

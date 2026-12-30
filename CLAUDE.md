@@ -1,0 +1,276 @@
+# myhealth: backend
+
+REST API of a personal health app: meals, exercise and weight, to see each week if a diet needs a change
+(Java 25, Spring Boot 4, Gradle with version catalog, PostgreSQL).
+
+The standards shared by all the owner's backends are in `../../claude/backend.md`. When this file says
+something different, this file wins.
+
+## Main principles (always apply)
+
+1. **Keep it simple.** Before proposing any solution, check it against this principle first.
+   Pick the simplest option that works: no extra layers, no interfaces with a single
+   implementation, no abstractions or tooling "for later". If a more complex option seems
+   necessary, explain why the simple one is not enough.
+2. **Work by features.** All work is organized as features listed in [FEATURES.md](FEATURES.md).
+   - Work on **one feature at a time**.
+   - A new idea found during a session goes into `FEATURES.md` (Phase 2, unless the goal of
+     Phase 1 can't be met without it). It waits until the current feature is finished.
+   - When a feature is finished, mark it `[x]` before the user commits.
+
+## Working rules
+
+- **Questions.** A question without an answer is never a yes. Claude repeats the ones the user didn't
+  answer, and waits for an explicit answer to each one.
+- **Skills.** Every feature starts with Grill Me (the `grilling` skill): it asks about everything still
+  undecided before the plan. Before suggesting the commit message, Claude reminds the user to run
+  `/ponytail-review`, and waits for the answer.
+- **The user's lists.** Changes in `FEATURES.md` that Claude didn't make are the user's, on purpose.
+  Claude mentions them in one line and continues.
+- **Temporary files** (scripts, test data, notes) never go inside the repository.
+- **This repository is public.** Never leave a password, a key or personal data in any file, and never
+  real health data: tests and examples use invented data.
+- **Exceptions to the rules.** When Claude considers it necessary, it can propose an exception to
+  any rule in this file, but it always asks the user first, explains why, and waits for the
+  answer. No rule can be skipped with only a warning.
+- **Only this repository.** Never work in another repository or project than the one the session
+  has open: no file changes, no branches, no git. Reading the others and running them locally is
+  fine. The only place outside to write in is the workspace guide (next rule).
+- **Important decisions are stored in the workspace guide.** When a decision matters for the
+  future, add one line to `../../claude/decisions.md` (date, project, decision, why), and keep
+  the detail here.
+- **Approval before any file change.** Before creating or modifying any file, describe what
+  will be done. For several changes, give a numbered task list. Implement only after the user
+  approves it. Unrelated or additional changes found along the way need a new approval.
+
+- **Libraries and tools go in the plan.** While planning a feature, look for libraries, packages
+  or tools that can help, and propose the useful ones in the plan (what for, and why it is better
+  than doing without it). Never propose or add one during the execution: if one turns out to be
+  needed, stop and go back to the plan with the user.
+
+- **One branch per feature.** Never work on `main`. Before starting a new feature, check
+  whether `main` has changes to pull from `origin`; if it does, ask the user before pulling.
+  Then suggest a branch name (`feature/NNN-short-name`, numbered in sequence) and ask the
+  user to confirm it. Once confirmed, create the branch from `main` and do all the feature's
+  work there.
+
+- **Git responsibilities.** Never commit: commits are the user's responsibility. Pushing and
+  creating pull requests are Claude's, only when the user asks:
+  - Push only what the user has committed; if there are uncommitted changes, warn before pushing.
+  - Never force-push and never push to `main`; only feature branches.
+  - Create PRs against `main` with a summary and test plan. Never merge them.
+  - When the work of the plan is complete, suggest a short commit message.
+
+- **Frontend notes.** When a decision or hint affects the frontend (API contract, headers,
+  errors, domain rules the UI must follow), add it to `FRONTEND.md` in the same change. The file
+  starts with the first endpoint.
+
+- **Deployment notes.** When a feature adds something a deployment needs (a property, a file, a
+  secret, a database step, a network rule), add it to the *Deploy* section of
+  [README.md](README.md) in the same change (a new setting goes in its settings table, with its
+  environment variable), so no setting is forgotten when deploying.
+
+- **Never delete database rows Claude didn't create.** Only test rows Claude added itself may be
+  deleted, selected by their own ids or test user, never by a broader condition. Before deleting,
+  tell the user which rows (tables, counts and whose they are).
+
+- **Temporary fixes are hardcoded** with a `TEMPORARY:` comment that explains what replaces
+  them and when. Configuration properties and environment variables are only for settings
+  that will stay.
+
+## Project decisions
+
+### What the app does
+
+- **Purpose:** compare the calories eaten with the calories burned, and see each week, together with the
+  weight, if the diet needs a change. The app gives numbers and a comparison, **never medical advice**.
+- **Users:** it is for the owner, but every row belongs to a user and is only visible to that user. There
+  is no sharing.
+- **Goal:** lose, maintain or gain weight, chosen in the app. The app suggests a daily calorie target and
+  the user can change it.
+- **Plan and record are different things.** The weekly plan says what is expected; the daily record says
+  what happened. The user confirms, changes, skips or adds, and **only what is confirmed counts**.
+- **Calories burned** have two parts: what the body burns by itself (estimated from weight, height, age
+  and sex with the Mifflin-St Jeor formula) and the exercise. Both are estimates, and the weight over
+  several weeks is what confirms them.
+- **Exercise calories** are estimated from the MET (Compendium of Physical Activities), the minutes and
+  the weight. The user can correct the number. A MET already includes the energy of resting, so the
+  balance must not count it twice.
+- **Foods** come from the USDA's FoodData Central (public domain) or are added by the user. A food chosen
+  from the USDA is saved here, so the app doesn't depend on that service to show past days. Each food
+  has calories, protein, carbohydrates and fat.
+- **Weeks, not days:** conclusions are made by week, because a single day says very little.
+- **The backend calculates, the frontend displays.** Any exception needs the owner's approval.
+
+### Technical
+
+- **App name and code:** `myhealth`. The code is the token's `aud` and never changes. Base package
+  `com.shk.myhealth`, organized by layer: `config/`, `controller/`, `service/`, `repository/`,
+  `entity/`, `dto/request/`, `dto/response/`, `mapper/`, `exception/`.
+- **Ports (local):** API `8083`, monitoring (actuator) `8093`, database `5434`. The web app uses `5175`
+  and gatekeeper `8081`. The monitoring port is never public.
+- **Settings:** production settings are environment variables, documented in the README. Required ones
+  have **no defaults** in `application.properties`, so a deployment that forgets one fails at startup.
+  The local values live in `application-local.properties` (profile `local`, set by `bootRun`).
+- **Secrets:** the USDA key is only an environment variable. Locally it goes in `.env`, which git ignores.
+- **Libraries arrive with the feature that uses them.** Not added yet: Spring Security's resource server
+  (login), validation, MapStruct and springdoc (the first endpoints).
+- **No Java formatter**, like the other backends (the owner's choice).
+- **Language:** everything in code is English (names, comments, SQL, messages).
+- **API:** versioned under `/api/v1/...`, thin controllers, business logic in services, pagination with
+  `Pageable`, errors as RFC 9457 Problem Details with a stable `code` and its `args`. The backend writes
+  only English and the frontend translates by `code`.
+- **Errors:** `ResourceNotFoundException` → 404 (also when it belongs to another user),
+  `BusinessRuleException` → 422, an old `version` → 409, an invalid body → 400 with `errors`. Copied from
+  mybudget-be with the first endpoints.
+- **Security:** an OAuth2 resource server that accepts only gatekeeper's tokens with `aud = myhealth` and
+  the `USER` role. **Closed by default.** Services get the user id only from `CurrentUser.id()` (the
+  token's `sub`), and user data is always queried with it. No passwords, emails or profiles of
+  gatekeeper are stored here. `../../gatekeeper/gatekeeper-be/INTEGRATION.md` is the guide.
+- **Database:** PostgreSQL, schema `myhealth`. No Flyway or Liquibase: the whole schema lives in
+  `sql/script.sql`, edited in place, and Hibernate only validates it. Docker runs the script **only when
+  the data volume is empty**, so a later change also needs a one-off SQL command in the PR.
+  `docker compose down -v` deletes all the local data: only with the user's approval.
+- **No logic in the database:** only tables, keys, `NOT NULL`, unique constraints, indexes and enum types.
+  No triggers, functions or business `CHECK`s.
+- **Numbers:** `BigDecimal` and `NUMERIC`, never `float` or `double`. Round only at the end, when building
+  the response.
+- **Dates:** timestamps are `TIMESTAMPTZ` in UTC. The day of a meal or an exercise is a `DATE`, with no time.
+- **Logging:** `RequestLoggingFilter` gives each request an id (`X-Request-Id`) and writes one access line,
+  without the query string. At INFO and above, **ids only, never health data** (weight, meals, exercise,
+  profile). Never log tokens, the `Authorization` header or cookies, at any level. DEBUG and SQL values
+  only with the `local` profile.
+- **Monitoring:** actuator exposes `health`, `info` and `prometheus` on its own port.
+- **Testing:** every class with logic has a simple unit test (JUnit 5 + Mockito), with its dependencies
+  mocked. GitHub runs the tests on every pull request and on `main`.
+
+## CRUD implementation
+
+Every CRUD follows this pattern. Until this repository has its first one, the reference is
+mybudget-be's Accounts feature (the `Account*` classes in `../../mybudget/mybudget-be`).
+For a resource `Foo`:
+
+### Entity (`entity/Foo.java`)
+
+- `@Entity`, `@Table(name = "foo")`, `@EntityListeners(AuditingEntityListener.class)`.
+- Id: `Long`, `@GeneratedValue(strategy = GenerationType.IDENTITY)` (identity columns).
+- Plain getters and setters, no Lombok. No `equals`/`hashCode`/`toString` overrides.
+- Column names come from the default naming strategy (`userId` → `user_id`); use `@Column`
+  only for `updatable = false` or a `columnDefinition`.
+- `userId` (`UUID`, `@Column(updatable = false)`) on user-owned tables.
+- `@Version private long version;` on editable tables.
+- Audit fields: `@CreatedDate @Column(updatable = false) Instant createdAt`,
+  `@LastModifiedDate Instant updatedAt`, `@LastModifiedBy String updatedBy`. Getters only;
+  `JpaAuditingConfig` fills them (`updatedBy` = current user id).
+- Relations: `@ManyToOne(fetch = FetchType.LAZY, optional = ...)` with `@JoinColumn`; add
+  `updatable = false` when the value is fixed after creation.
+- Enums: Java enum in `entity/`, mapped to the PostgreSQL enum with
+  `@Enumerated(EnumType.STRING)`, `@JdbcType(PostgreSQLEnumJdbcType.class)` and
+  `@Column(columnDefinition = "<pg_enum_name>")`.
+- Soft delete: `boolean active = true`. No hard delete unless the feature asks for it.
+- Map only the columns the feature uses (`ddl-auto=validate` ignores unmapped columns).
+
+### Repository (`repository/FooRepository.java`)
+
+- `extends JpaRepository<Foo, Long>`, derived query methods.
+- User-owned data is **always** queried with the user: `findByIdAndUserId`, and the list as
+  one `default Page<Foo> search(UUID userId, <filters>..., Pageable)` method that builds a
+  Specification (`extends JpaSpecificationExecutor<Foo>`) with the user plus each non-null
+  filter (see mybudget-be's `AccountRepository.search`). Every list has an optional `name` filter: part of
+  the name, ignoring case and accents
+  (`TextSearch.contains("name", name)`, which also escapes `%`, `_` and `\` so they match
+  literally; never build the `LIKE` pattern by hand). A Specification keeps unknown `sort`
+  properties a 400; a JPQL `@Query` would turn them into a 500.
+- Relations included in every response are loaded in the same query with
+  `@EntityGraph(attributePaths = "...")` (no N+1); for the list, on an overridden
+  `findAll(Specification<Foo>, Pageable)`.
+- Collections in a paged list (e.g. a meal's foods) load lazily in batches
+  (`hibernate.default_batch_fetch_size=100`), never with a fetch join or `@EntityGraph`: a
+  fetch join on a collection can't be paged in the database.
+- Computed values (sums, totals) use a native query (schema-qualified, `myhealth.table`)
+  for **all rows of the page at once**, returning an interface projection
+  (`repository/FooSomething.java`). Never one query per row.
+
+### DTOs (`dto/request/`, `dto/response/`) and mapper (`mapper/`)
+
+- Records: `FooCreateRequest`, `FooUpdateRequest` and one small request per single-field
+  action (e.g. `FooActiveRequest`) in `dto/request/`; `FooResponse` in `dto/response/`.
+- Bean Validation on requests (`@NotBlank`, `@NotNull`, `@Size` matching the column length).
+- Update and action requests carry `@NotNull Long version`.
+- Fields fixed after creation are only in the create request.
+- Optional text fields: blank becomes `null` in the request record's compact constructor
+  (`brand = brand == null || brand.isBlank() ? null : brand;`), tested in `FooRequestsTest`.
+- References in requests use a natural key when there is one, otherwise the id; responses embed
+  the related object, not only its id.
+- Mapper: MapStruct interface `FooMapper` in `mapper/`, `toResponse`, `toEntity(CreateRequest)`
+  and `update(UpdateRequest, @MappingTarget Foo)`. Explicitly `ignore` id, userId, relations,
+  `active` and `version` on `toEntity`/`update`; the request's version is never copied.
+  Reuse other mappers with `uses = ...` and `injectionStrategy = InjectionStrategy.CONSTRUCTOR`.
+  Extra values (e.g. a computed total) are additional `toResponse` parameters.
+
+### Service (`service/FooService.java`)
+
+- `@Service`, `@Transactional(readOnly = true)` on the class, `@Transactional` on writes.
+  Constructor injection.
+- User from `CurrentUser`; a missing or other user's resource →
+  `ResourceNotFoundException("Foo", id)` (404).
+- Invalid references or broken business rules →
+  `new BusinessRuleException("<resource>.<problem>", "<English message>", Map.of(<args>))`
+  (422), e.g. `food.unknown` with `foodId`. Unique values
+  (e.g. names) are checked with an `exists...` query before saving, so the user gets a clear
+  422; the database constraint stays as the safety net (409).
+- `create`: map, set `userId`, relations and `active = true`, `save`.
+- `update` and actions: load with the user, **check the version explicitly**
+  (`if (entity.getVersion() != request.version()) throw new
+  ObjectOptimisticLockingFailureException(Foo.class, id)` → 409), apply changes, then
+  `saveAndFlush` so the response carries the new version.
+- `list(filters..., Pageable)` returns `Page<FooResponse>`; a blank `name` means no name
+  filter (strip it, pass `null`). Computed values are fetched once
+  for the page and merged (default when missing, with the column's scale).
+
+### Controller (`controller/FooController.java`)
+
+- `@RestController`, `@RequestMapping("/api/v1/foos")`, thin: only calls the service.
+- Endpoints:
+  - `GET /foos` → `PagedModel<FooResponse>` (`new PagedModel<>(page)`), `@SortDefault`
+    for the default sort (not `@PageableDefault`, which overrides the page size). Optional
+    filters as `@RequestParam(required = false)`, always including `name`.
+  - `GET /foos/{id}`
+  - `POST /foos` → `@ResponseStatus(HttpStatus.CREATED)`
+  - `PUT /foos/{id}` → full update of the editable fields, with version.
+  - `PATCH /foos/{id}/<field>` → single-field actions (e.g. `/active` to close/reopen).
+  - No `DELETE` when the resource is soft deleted.
+- `@Valid @RequestBody` on bodies. Errors come out as Problem Details through
+  `GlobalExceptionHandler`.
+
+### Tests (`src/test/...`, same package as the class)
+
+- `FooServiceTest`: `@ExtendWith(MockitoExtension.class)`, `@Mock` dependencies,
+  `@InjectMocks` service; `lenient()` for the shared `CurrentUser` stub. Cover list (with and
+  without filters, empty page), get (found / not found), create (ok / invalid reference),
+  update and actions (ok / stale version → conflict, nothing saved). When the service also
+  takes `MyhealthProperties` (a record: a mock can't give real values), drop `@InjectMocks`
+  and build it in `@BeforeEach` with a real instance (see mybudget-be's
+  `CategoryServiceTest`).
+- `FooControllerTest`: `ControllerTestSupport.mockMvc(new FooController(service))` with a
+  mocked service (standalone MockMvc with the real `GlobalExceptionHandler` and `Pageable`
+  support); check status codes, JSON fields, defaults of
+  the query params, `400` with `errors` on invalid bodies, and one mapped exception (e.g. 404).
+- `FooMapperTest`: `new FooMapperImpl(mockedOtherMapper)` (or `Mappers.getMapper` when it
+  uses no other mapper); check mapped fields and that ignored fields are never copied.
+
+### Finishing the feature
+
+1. `./gradlew test` passes.
+2. Run the app against the Docker database (`./gradlew bootRun`): it must start
+   (`ddl-auto=validate` checks the mapping). Call every endpoint (with an access token, see
+   the README), including the error cases (401, 404, 409, 422, 400), and check that another
+   user can't reach the data. Delete any test data afterwards. On Windows (Git Bash), curl sends
+   non-ASCII text (e.g. `Habitación`) in the Windows code page and the API answers
+   `400 request.invalid`: send such bodies as UTF-8 from a file
+   (`--data-binary @body.json`).
+3. Update `FRONTEND.md`: endpoints, request/response shapes, UI rules, and
+   every new error code (and any new field rule code) in the error codes tables.
+4. Add the new endpoints to the Postman collection
+   (`postman/myhealth.postman_collection.json`, one folder per resource, URLs with
+   `{{baseUrl}}`) and to `postman/curl.md`.

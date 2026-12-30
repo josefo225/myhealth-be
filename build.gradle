@@ -1,0 +1,45 @@
+plugins {
+	id 'java'
+	alias(libs.plugins.spring.boot)
+	alias(libs.plugins.spring.dependency.management)
+}
+
+group = 'com.shk'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+// Name, version and build time in /actuator/info.
+springBoot {
+	buildInfo()
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation libs.spring.boot.starter.webmvc
+	implementation libs.spring.boot.starter.actuator
+	implementation libs.spring.boot.starter.data.jpa
+	runtimeOnly libs.postgresql
+	runtimeOnly libs.micrometer.registry.prometheus
+
+	testImplementation libs.spring.boot.starter.test
+	testRuntimeOnly libs.junit.platform.launcher
+}
+
+// bootRun is only used for local development: run with the "local" profile (detailed logs,
+// see application-local.properties) unless SPRING_PROFILES_ACTIVE says otherwise.
+tasks.named('bootRun') {
+	systemProperty 'spring.profiles.active', System.getenv('SPRING_PROFILES_ACTIVE') ?: 'local'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	testLogging { exceptionFormat = 'full' }
+}
