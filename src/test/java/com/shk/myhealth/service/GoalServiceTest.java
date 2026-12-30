@@ -140,12 +140,22 @@ class GoalServiceTest {
 	@Test
 	void createOnTheSameDayReplacesTheGoal() {
 		Goal existing = goal(2000, TODAY);
-		when(goalRepository.findByUserIdAndStartDate(USER_ID, TODAY)).thenReturn(Optional.of(existing));
 		when(goalRepository.findFirstByUserIdOrderByStartDateDesc(USER_ID)).thenReturn(Optional.of(existing));
 
 		assertThat(service.create(new GoalCreateRequest(GoalType.MAINTAIN, null, 2590, TODAY)))
 				.isEqualTo(new GoalResponse(1L, GoalType.MAINTAIN, null, 2590, TODAY));
 		verify(goalRepository).saveAndFlush(existing);
+	}
+
+	@Test
+	void createOnALaterDayKeepsThePreviousGoal() {
+		Goal previous = goal(2000, TODAY.minusDays(1));
+		when(goalRepository.findFirstByUserIdOrderByStartDateDesc(USER_ID)).thenReturn(Optional.of(previous));
+
+		service.create(request(2100, TODAY));
+
+		verify(goalRepository).saveAndFlush(argThat(goal -> goal != previous && goal.getId() == null));
+		assertThat(previous.getTargetKcal()).isEqualTo(2000);
 	}
 
 	@Test

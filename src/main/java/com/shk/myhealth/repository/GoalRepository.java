@@ -1,6 +1,5 @@
 package com.shk.myhealth.repository;
 
-import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,8 +14,6 @@ public interface GoalRepository extends JpaRepository<Goal, Long>, JpaSpecificat
 
 	/** The current goal: the last one that started. */
 	Optional<Goal> findFirstByUserIdOrderByStartDateDesc(UUID userId);
-
-	Optional<Goal> findByUserIdAndStartDate(UUID userId, LocalDate startDate);
 
 	/** All the user's goals. A Specification keeps unknown sort properties a 400. */
 	default Page<Goal> search(UUID userId, Pageable pageable) {

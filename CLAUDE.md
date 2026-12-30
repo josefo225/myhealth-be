@@ -102,6 +102,7 @@ something different, this file wins.
   (7,700 kcal per kg), rounded to 10 kcal. It needs a profile and a weight, and uses the last weight.
 - **Lowest target the user can choose:** the one that loses 900 g per week, and never below the lowest daily
   target of the *Health limits*. There is no similar highest one, because exercise isn't in the estimate.
+  Rounding to 10 kcal can pass the 900 g by up to 5 g, which is accepted.
 - **A target can end below the health limit** if the sex is corrected later. It is kept and marked
   (`belowLimit`), and the app asks for a new one.
 - **Plan and record are different things.** The weekly plan says what is expected; the daily record says

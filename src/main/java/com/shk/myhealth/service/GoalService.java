@@ -91,9 +91,10 @@ public class GoalService {
 			throw new BusinessRuleException("goal.targetTooLow",
 					"The target can't be below " + minTarget + " kcal", Map.of("min", minTarget));
 		}
-		checkStartDate(request.startDate());
 		UUID userId = currentUser.id();
-		Goal goal = goalRepository.findByUserIdAndStartDate(userId, request.startDate()).orElseGet(Goal::new);
+		Goal current = goalRepository.findFirstByUserIdOrderByStartDateDesc(userId).orElse(null);
+		checkStartDate(request.startDate(), current);
+		Goal goal = current != null && current.getStartDate().equals(request.startDate()) ? current : new Goal();
 		goalMapper.update(request, goal);
 		goal.setUserId(userId);
 		goal.setGramsPerWeek(speed);
@@ -116,21 +117,23 @@ public class GoalService {
 		return null;
 	}
 
-	/** It must be today somewhere in the world, and never before the current goal. */
-	private void checkStartDate(LocalDate startDate) {
+	/**
+	 * It must be today somewhere in the world, and never before the current goal.
+	 *
+	 * @param current {@code null} when the user has no goal yet
+	 */
+	private static void checkStartDate(LocalDate startDate, Goal current) {
 		LocalDate min = LocalDate.now(Limits.LATEST_ZONE);
 		LocalDate max = LocalDate.now(Limits.EARLIEST_ZONE);
 		if (startDate.isBefore(min) || startDate.isAfter(max)) {
 			throw new BusinessRuleException("goal.startDateNotToday", "The goal must start today: " + startDate,
 					Map.of("startDate", startDate));
 		}
-		goalRepository.findFirstByUserIdOrderByStartDateDesc(currentUser.id())
-				.filter(current -> startDate.isBefore(current.getStartDate()))
-				.ifPresent(current -> {
-					throw new BusinessRuleException("goal.beforeCurrent",
-							"The current goal starts later: " + current.getStartDate(),
-							Map.of("currentStartDate", current.getStartDate()));
-				});
+		if (current != null && startDate.isBefore(current.getStartDate())) {
+			throw new BusinessRuleException("goal.beforeCurrent",
+					"The current goal starts later: " + current.getStartDate(),
+					Map.of("currentStartDate", current.getStartDate()));
+		}
 	}
 
 	private Profile profile() {
