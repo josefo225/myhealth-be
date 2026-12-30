@@ -9,7 +9,7 @@ see each week if a diet needs a change. Its web app is
 
 Java 25, Spring Boot 4, Gradle, PostgreSQL.
 
-**Status:** only the project setup is done. There are no endpoints yet.
+**Status:** in development. There are no endpoints yet.
 
 - [FEATURES.md](FEATURES.md): what is done and what comes next, by phase.
 - [CLAUDE.md](CLAUDE.md): the project's decisions and working rules.
@@ -21,7 +21,7 @@ Java 25, Spring Boot 4, Gradle, PostgreSQL.
 **Working on myhealth** (the database in Docker, the app from Gradle):
 
 ```bash
-docker compose up -d postgres   # PostgreSQL on 127.0.0.1:5434
+docker compose up -d postgres   # PostgreSQL on 127.0.0.1:5434, created from sql/script.sql
 ./gradlew bootRun               # the API with the "local" profile
 ./gradlew test                  # unit tests (no database needed)
 ```
@@ -46,6 +46,11 @@ The `local` profile (`application-local.properties`, set by `bootRun` and `compo
 Docker database, shows health details and logs SQL with its values. Never use it outside a developer's
 machine.
 
+**Database changes:** the whole schema is `sql/script.sql`, edited in place, and Docker only runs it when
+the data volume is empty. Each PR that changes it lists a one-off SQL command to apply to an existing
+database: `docker compose exec postgres psql -U myhealth -d myhealth -c "..."`.
+To start over instead: `docker compose down -v` (deletes all the local data), then `up -d`.
+
 ## Deploy
 
 Every step and setting a deployment needs. The server is not chosen yet. Each feature adds its part here.
@@ -59,7 +64,14 @@ java -jar build/libs/myhealth-<version>.jar   # Java 25
 
 Never activate the `local` profile.
 
-### 2. Settings
+### 2. Database
+
+1. An **own** PostgreSQL database and user, e.g. `myhealth`.
+2. Run `sql/script.sql` **once** on the empty database, as its owner: it creates the `myhealth` schema.
+3. Later schema changes: the one-off SQL commands listed in each PR, in order, before deploying the new
+   version (the startup validates the schema).
+
+### 3. Settings
 
 Environment variables. A missing required setting stops the application at startup.
 
@@ -70,7 +82,7 @@ Environment variables. A missing required setting stops the application at start
 | Database password | `DB_PASSWORD` | yes | (secret) |
 | JSON logs (ECS) | `LOGGING_STRUCTURED_FORMAT_CONSOLE` | recommended | `ecs` |
 
-### 3. Network, monitoring and backups
+### 4. Network, monitoring and backups
 
 - The API listens on `8083` (HTTP), behind a reverse proxy that terminates **HTTPS**.
 - The **management port `8093` is never public**: only the monitoring system reaches it.

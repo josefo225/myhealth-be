@@ -86,21 +86,58 @@ something different, this file wins.
   weight, if the diet needs a change. The app gives numbers and a comparison, **never medical advice**.
 - **Users:** it is for the owner, but every row belongs to a user and is only visible to that user. There
   is no sharing.
-- **Goal:** lose, maintain or gain weight, chosen in the app. The app suggests a daily calorie target and
-  the user can change it.
+- **Goal:** lose, maintain or gain weight, chosen in the app. Losing and gaining have an optional speed in
+  kg per week (0.25 if it isn't chosen); maintaining has none. The app suggests a daily calorie target
+  and the user can change it, always inside the *Health limits*.
+- **Target:** the same every day, also on days with exercise. It starts from the estimate (resting +
+  daily movement, adjusted to the goal). After two weeks of records, the app suggests a new one from the
+  real average burned, and it only changes if the user accepts it.
 - **Plan and record are different things.** The weekly plan says what is expected; the daily record says
   what happened. The user confirms, changes, skips or adds, and **only what is confirmed counts**.
-- **Calories burned** have two parts: what the body burns by itself (estimated from weight, height, age
-  and sex with the Mifflin-St Jeor formula) and the exercise. Both are estimates, and the weight over
-  several weeks is what confirms them.
+- **Calories burned** in a day have three parts: resting (Mifflin-St Jeor, from weight, height, age and
+  sex), daily movement (the activity level, which describes daily life **without exercise**) and
+  exercise. All are estimates, and the weight over several weeks is what confirms them.
+- **The watch's active calories**, one number per day typed by the user, already include daily movement
+  and exercise. On a day that has them, burned = resting + active, and the other two aren't added.
 - **Exercise calories** are estimated from the MET (Compendium of Physical Activities), the minutes and
-  the weight. The user can correct the number. A MET already includes the energy of resting, so the
-  balance must not count it twice.
+  the weight. The user can correct the number. A MET already includes the energy of resting, so only
+  MET − 1 is added.
 - **Foods** come from the USDA's FoodData Central (public domain) or are added by the user. A food chosen
   from the USDA is saved here, so the app doesn't depend on that service to show past days. Each food
   has calories, protein, carbohydrates and fat.
-- **Weeks, not days:** conclusions are made by week, because a single day says very little.
+- **Units:** metric only. A food is measured per 100 g or per 100 ml, and has its own list of named
+  portions ("1 cup = 240 ml"). A new measure is data, never code.
+- **Labels:** the user types a label's amount and values as printed ("per 30 g"), and the backend converts
+  them to 100 g or 100 ml.
+- **Recipes** have ingredients and a number of servings, and are recorded by servings. A recipe can't
+  contain another recipe.
+- **Past days don't change.** A day copies the plan the first time it is opened, and a confirmed food saves
+  its calories and nutrients at that moment. The resting calories use the last weight up to that day. The
+  activity level of a day and the calories of a confirmed exercise are also kept.
+- **Days that count:** a day enters the weekly average only if it has some confirmed food and no planned
+  item without an answer. A day never opened is not recorded. The week shows how many days counted and
+  warns about the others.
+- **Weeks, not days:** conclusions are made by week (Monday to Sunday), because a single day says very
+  little.
+- **Weekly result:** on track, slower than the goal, faster than the goal or not enough data. When the goal
+  is to maintain: on track, losing, gaining or not enough data. It compares the real change in weight
+  with the goal, using up to the last 4 weeks. It needs at least 2 weeks with weights and 5 of 7 days
+  that count in each.
+- **Strength training** counts for calories only by its minutes, because the Compendium doesn't use kilos.
+  Its sets, repetitions and kilos are recorded to see the progress.
 - **The backend calculates, the frontend displays.** Any exception needs the owner's approval.
+
+### Health limits
+
+The backend enforces them, both when it suggests a target and when the user changes it. Changing one needs
+the owner's approval.
+
+| Limit | Value | Source |
+|---|---|---|
+| Lowest daily target, women | 1,200 kcal | [Harvard Health](https://www.health.harvard.edu/staying-healthy/calorie-counting-made-easy) |
+| Lowest daily target, men | 1,500 kcal | The same |
+| Fastest change in weight | 0.9 kg per week | [Harvard Health](https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss) (1 to 2 pounds, for losing weight) |
+| Age | 18 or older | The limits above are for adults |
 
 ### Technical
 
