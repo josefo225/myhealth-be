@@ -46,6 +46,25 @@ The `local` profile (`application-local.properties`, set by `bootRun` and `compo
 Docker database, shows health details and logs SQL with its values. Never use it outside a developer's
 machine.
 
+### Login (gatekeeper)
+
+Every API call needs an access token from gatekeeper, so run it too (`docker compose up -d` in its
+project). Register myhealth there **once**, as its admin (in its admin UI):
+
+1. Create the application: code `myhealth`, name `My Health`.
+2. Register its clients, with scopes `openid`, `profile` and `email`:
+
+   | Client id | For | Redirect URI | Post-logout redirect URI |
+   |---|---|---|---|
+   | `myhealth-web` | the frontend | `http://localhost:5175/callback` | `http://localhost:5175/` |
+   | `myhealth-postman` | Postman | `https://oauth.pstmn.io/v1/callback` | — |
+
+3. Grant each user access to `myhealth` with the role `USER`.
+
+**Postman:** import `postman/myhealth.postman_collection.json`. In the collection's Authorization tab,
+"Get New Access Token" logs in on gatekeeper's page. Tokens last 10 minutes. The request *Login check*
+answers 404 when the token is accepted.
+
 **Database changes:** the whole schema is `sql/script.sql`, edited in place, and Docker only runs it when
 the data volume is empty. Each PR that changes it lists a one-off SQL command to apply to an existing
 database: `docker compose exec postgres psql -U myhealth -d myhealth -c "..."`.
@@ -54,6 +73,9 @@ To start over instead: `docker compose down -v` (deletes all the local data), th
 ## Deploy
 
 Every step and setting a deployment needs. The server is not chosen yet. Each feature adds its part here.
+
+gatekeeper must be deployed first, with myhealth registered in it as in [Login](#login-gatekeeper) but
+with the production URLs.
 
 ### 1. Build and run
 
@@ -80,6 +102,8 @@ Environment variables. A missing required setting stops the application at start
 | Database URL | `DB_URL` | yes | `jdbc:postgresql://db:5432/myhealth` |
 | Database user | `DB_USERNAME` | yes | `myhealth` |
 | Database password | `DB_PASSWORD` | yes | (secret) |
+| gatekeeper's issuer URL | `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI` | yes | `https://login.example.com` |
+| The web app's origins, separated by commas | `CORS_ALLOWED_ORIGINS` | yes | `https://health.example.com` |
 | JSON logs (ECS) | `LOGGING_STRUCTURED_FORMAT_CONSOLE` | recommended | `ecs` |
 
 ### 4. Network, monitoring and backups
