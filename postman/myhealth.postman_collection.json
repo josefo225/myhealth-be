@@ -1,0 +1,42 @@
+{
+  "info": {
+    "name": "myhealth",
+    "description": "myhealth backend API. Import in Postman (Import > file). Set baseUrl and issuerUrl for other environments. Requests need a gatekeeper access token (OAuth2 authorization code + PKCE, configured on the collection): open the collection's Authorization tab and click 'Get New Access Token'; Postman opens gatekeeper's login page in your browser. Needs the 'myhealth-postman' client registered in gatekeeper and a user with the USER role in myhealth (see README.md). Access tokens last 10 minutes; enable 'Auto-refresh token' in Postman's token settings to renew them.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      { "key": "grant_type", "value": "authorization_code_with_pkce", "type": "string" },
+      { "key": "authUrl", "value": "{{issuerUrl}}/oauth2/authorize", "type": "string" },
+      { "key": "accessTokenUrl", "value": "{{issuerUrl}}/oauth2/token", "type": "string" },
+      { "key": "clientId", "value": "{{clientId}}", "type": "string" },
+      { "key": "scope", "value": "openid profile email", "type": "string" },
+      { "key": "redirect_uri", "value": "https://oauth.pstmn.io/v1/callback", "type": "string" },
+      { "key": "challengeAlgorithm", "value": "S256", "type": "string" },
+      { "key": "useBrowser", "value": true, "type": "boolean" },
+      { "key": "client_authentication", "value": "body", "type": "string" },
+      { "key": "addTokenTo", "value": "header", "type": "string" },
+      { "key": "tokenName", "value": "myhealth", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "issuerUrl", "value": "http://localhost:8081" },
+    { "key": "clientId", "value": "myhealth-postman" },
+    { "key": "baseUrl", "value": "http://localhost:8083/api/v1" }
+  ],
+  "item": [
+    {
+      "name": "Login check",
+      "request": {
+        "description": "The path doesn't exist. 404 = the token is accepted. 401 = no valid token. 403 = the user doesn't have the USER role.",
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/login-check",
+          "host": ["{{baseUrl}}"],
+          "path": ["login-check"]
+        }
+      }
+    }
+  ]
+}

@@ -17,7 +17,7 @@ week, together with the weight, if the diet needs a change.
       test. Automatic tests on GitHub. The documents of the repository.
 - [x] **Database script:** `sql/script.sql` with only the schema `myhealth`, run by Docker when the data
       volume is empty. Each later feature adds its own tables to it.
-- [ ] **Login with gatekeeper:** the app accepts only gatekeeper's tokens for `myhealth` with the role
+- [x] **Login with gatekeeper:** the app accepts only gatekeeper's tokens for `myhealth` with the role
       `USER`, and reads the user's id from them. Closed by default. Needs the application registered in
       gatekeeper first (a feature of myhealth-ui).
 - [ ] **Profile, goal and weight:** height, birth date, sex and activity level (daily life only, without

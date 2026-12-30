@@ -150,8 +150,8 @@ the owner's approval.
   have **no defaults** in `application.properties`, so a deployment that forgets one fails at startup.
   The local values live in `application-local.properties` (profile `local`, set by `bootRun`).
 - **Secrets:** the USDA key is only an environment variable. Locally it goes in `.env`, which git ignores.
-- **Libraries arrive with the feature that uses them.** Not added yet: Spring Security's resource server
-  (login), validation, MapStruct and springdoc (the first endpoints).
+- **Libraries arrive with the feature that uses them.** Not added yet: validation, MapStruct and
+  springdoc (the first endpoints).
 - **No Java formatter**, like the other backends (the owner's choice).
 - **Language:** everything in code is English (names, comments, SQL, messages).
 - **API:** versioned under `/api/v1/...`, thin controllers, business logic in services, pagination with
