@@ -94,7 +94,16 @@ something different, this file wins.
   daily movement, adjusted to the goal). After two weeks of records, the app suggests a new one from the
   real average burned, and it only changes if the user accepts it. A new weight changes the suggestion,
   never the target. If the speed needs fewer calories than the health limit, the app suggests the limit
-  and says that the change will be slower.
+  and says which speed to expect.
+- **Goals:** the goal, its speed and its target are one record with its start date. Any change creates a new
+  one that starts today, and only today's can be replaced, so they have no edit, no delete and no
+  `version` in the request. The client sends the day of the user's device.
+- **Suggested target:** burned (resting × activity level) plus or minus 1.1 kcal a day for each gram per week
+  (7,700 kcal per kg), rounded to 10 kcal. It needs a profile and a weight, and uses the last weight.
+- **Lowest target the user can choose:** the one that loses 900 g per week, and never below the lowest daily
+  target of the *Health limits*. There is no similar highest one, because exercise isn't in the estimate.
+- **A target can end below the health limit** if the sex is corrected later. It is kept and marked
+  (`belowLimit`), and the app asks for a new one.
 - **Plan and record are different things.** The weekly plan says what is expected; the daily record says
   what happened. The user confirms, changes, skips or adds, and **only what is confirmed counts**.
 - **Calories burned** in a day have three parts: resting (Mifflin-St Jeor, from weight, height, age and
@@ -147,6 +156,7 @@ the owner's approval.
 | Lowest daily target, women | 1,200 kcal | [Harvard Health](https://www.health.harvard.edu/staying-healthy/calorie-counting-made-easy) |
 | Lowest daily target, men | 1,500 kcal | The same |
 | Fastest change in weight | 900 g per week | [Harvard Health](https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss) (1 to 2 pounds, for losing weight) |
+| Highest daily target | 6,000 kcal | Only catches typing mistakes |
 | Age | 18 or older | The limits above are for adults |
 
 ### Technical

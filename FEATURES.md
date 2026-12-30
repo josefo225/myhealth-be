@@ -23,7 +23,7 @@ week, together with the weight, if the diet needs a change.
 - [x] **Profile and weight:** height, birth date, sex and activity level (daily life only, without
       exercise). The weight is recorded over time, at most once a day. The first endpoints, so the error
       handling and the API contract (`FRONTEND.md`) start here.
-- [ ] **Goal and calorie target:** the goal (lose, maintain or gain weight), with an optional speed in grams
+- [x] **Goal and calorie target:** the goal (lose, maintain or gain weight), with an optional speed in grams
       per week. The app suggests a daily calorie target from the profile, the weight and the goal, inside
       the health limits. The user accepts it or changes it, and it stays until they change it again. Each
       change of goal is saved with its date.
@@ -69,5 +69,9 @@ In any order the owner chooses.
 - [ ] **Reminders**
 - [ ] **Watches and other apps:** read the active calories, the exercise and the weight from them. The
       Apple Watch goes first. Its data probably needs the iPhone app (to check).
+- [ ] **Feedback from Claude:** an API that lets Claude read the user's data (meals, exercise, weight and
+      goal) and say what could change in the diet.
+      - To decide: how Claude connects and logs in, which data it can read and if it only reads, and how it
+        fits with "never medical advice".
 - [ ] **Packaged products:** Open Food Facts, by barcode. It fits the mobile app's camera. It limits the
       requests per minute, its license asks for attribution, and it doesn't guarantee its data.

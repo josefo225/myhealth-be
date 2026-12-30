@@ -1,7 +1,6 @@
 package com.shk.myhealth.service;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -27,12 +26,6 @@ import com.shk.myhealth.repository.WeightRepository;
 @Service
 @Transactional(readOnly = true)
 public class WeightService {
-
-	/**
-	 * The time zone where each day starts first. The server doesn't know the user's zone, so a
-	 * date is only in the future when it hasn't started anywhere.
-	 */
-	private static final ZoneOffset EARLIEST_ZONE = ZoneOffset.ofHours(14);
 
 	private static final Logger log = LoggerFactory.getLogger(WeightService.class);
 
@@ -107,7 +100,7 @@ public class WeightService {
 					"The date can't be before " + Limits.OLDEST_DATE + ": " + date,
 					Map.of("date", date, "min", Limits.OLDEST_DATE));
 		}
-		if (date.isAfter(LocalDate.now(EARLIEST_ZONE))) {
+		if (date.isAfter(LocalDate.now(Limits.EARLIEST_ZONE))) {
 			throw new BusinessRuleException("weight.futureDate", "The date is in the future: " + date,
 					Map.of("date", date));
 		}

@@ -287,6 +287,128 @@
           }
         }
       ]
+    },
+    {
+      "name": "Goals",
+      "item": [
+        {
+          "name": "Suggest a target",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/goals/suggestion?type=LOSE&gramsPerWeek=250",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "goals",
+                "suggestion"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "LOSE",
+                  "description": "LOSE, MAINTAIN or GAIN"
+                },
+                {
+                  "key": "gramsPerWeek",
+                  "value": "250",
+                  "description": "Optional: 50 to 900, default 250. Never with MAINTAIN"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create goal",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Today, on this computer.",
+                  "const d = new Date();",
+                  "pm.variables.set('today', [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"LOSE\",\n  \"gramsPerWeek\": 250,\n  \"targetKcal\": 2310,\n  \"startDate\": \"{{today}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/goals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "goals"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get current goal",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/goals/current",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "goals",
+                "current"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List goals",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/goals?page=0&size=20&sort=startDate,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "goals"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "From 0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "description": "Default 20, max 100",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "startDate,desc",
+                  "description": "Default startDate,desc",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

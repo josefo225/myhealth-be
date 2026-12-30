@@ -18,6 +18,8 @@ public interface WeightRepository extends JpaRepository<Weight, Long>, JpaSpecif
 
 	Optional<Weight> findByIdAndUserId(Long id, UUID userId);
 
+	Optional<Weight> findFirstByUserIdOrderByDateDesc(UUID userId);
+
 	boolean existsByUserIdAndDate(UUID userId, LocalDate date);
 
 	boolean existsByUserIdAndDateAndIdNot(UUID userId, LocalDate date, Long id);

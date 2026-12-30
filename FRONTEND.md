@@ -55,6 +55,13 @@ RFC 9457 Problem Details. The backend writes only English: **translate by `code`
 | `weight.dateTaken` | 422 | `date` | There is already a weight on that day: offer to edit it |
 | `weight.futureDate` | 422 | `date` | The date is in the future |
 | `weight.dateTooOld` | 422 | `date`, `min` | The date is before 1900-01-01: probably a typing mistake |
+| `goal.notFound` | 404 | `id` | The user has no goal yet |
+| `goal.profileMissing` | 422 | — | Create the profile first |
+| `goal.weightMissing` | 422 | — | Record a weight first |
+| `goal.speedNotAllowed` | 422 | — | `MAINTAIN` was sent with `gramsPerWeek` |
+| `goal.targetTooLow` | 422 | `min` | The target is below the lowest one for the user (`minTargetKcal` of the suggestion) |
+| `goal.startDateNotToday` | 422 | `startDate` | The start date isn't today |
+| `goal.beforeCurrent` | 422 | `currentStartDate` | The current goal starts later (for example after a trip): wait until that day |
 | `conflict.version` | 409 | `id` | Someone changed it meanwhile; reload |
 | `conflict.data` | 409 | — | It conflicts with existing data, for example the same request sent twice; reload |
 | `server.error` | 500 | — | Unexpected error |
@@ -63,6 +70,7 @@ RFC 9457 Problem Details. The backend writes only English: **translate by `code`
 |---|---|---|
 | `NotNull` | — | Required |
 | `DecimalMin`, `DecimalMax` | `value`, `inclusive` | Lowest and highest value |
+| `Min`, `Max` | `value` | Lowest and highest whole number |
 | `Digits` | `integer`, `fraction` | Too many digits: `fraction` is the most decimals |
 
 ## Profile
@@ -110,3 +118,41 @@ At most one per day. Past days are accepted (from 1900-01-01), future ones aren'
 ```
 
 - `kilos`: from 30 to 300, with up to 2 decimals.
+
+## Goals
+
+A goal has a type, a speed and a daily calorie target. It is never edited or deleted: a change is a new goal
+that starts today. Sending another one on the same day replaces it.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /goals/suggestion?type=LOSE&gramsPerWeek=250` | Calculates a target. Saves nothing |
+| `POST /goals` | Saves a new goal, or replaces today's (201) |
+| `GET /goals/current` | The current goal |
+| `GET /goals` | The history, newest first (`startDate`) |
+
+**The screen:** the user chooses the type and the speed, sees the suggestion, accepts or changes the target,
+and saves. Ask for the profile and a weight first: without them the suggestion answers `422`.
+
+- `type`: `LOSE`, `MAINTAIN` or `GAIN`.
+- `gramsPerWeek`: a whole number from 50 to 900, 250 if it isn't sent. Never send it with `MAINTAIN`.
+- `targetKcal`: a whole number, from the `minTargetKcal` of the suggestion to 6,000. It is the target of the
+  fastest loss (900 g per week), and never below 1,200 kcal for women or 1,500 for men.
+- `startDate`: today, on the user's device.
+
+```json
+{ "type": "LOSE", "gramsPerWeek": 500, "burnedKcal": 1700, "targetKcal": 1200, "minTargetKcal": 1200,
+  "limited": true, "expectedGramsPerWeek": -450, "kilos": 60.00, "weightDate": "2026-01-05" }
+```
+
+- `burnedKcal` is the resting calories and daily movement, **without exercise**.
+- `limited`: a limit changed the suggestion. Explain it with `expectedGramsPerWeek`, the change in weight to
+  expect (negative = lose, positive = gain): "You asked for 500 g per week. With the lowest safe target it
+  will be about 450 g". If the goal is `LOSE` and it is 0 or more, say that no weight loss is expected.
+- Show `weightDate`, so the user notices if the last weight is old.
+
+`GET /goals/current` also has `minTargetKcal` (here only the 1,200 or 1,500 kcal) and `belowLimit`. When
+`belowLimit` is `true` (the user corrected their sex in the profile), ask for a new target.
+
+After a new weight, the target doesn't change. Show the new suggestion next to it. They are numbers and a
+comparison, never medical advice.

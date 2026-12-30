@@ -1,6 +1,7 @@
 package com.shk.myhealth.config;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 /**
  * The values the API accepts, all in one place. The numbers are texts when a validation
@@ -21,6 +22,24 @@ public final class Limits {
 
 	/** Only catches typing mistakes (e.g. the year 0206). */
 	public static final LocalDate OLDEST_DATE = LocalDate.of(1900, 1, 1);
+
+	/**
+	 * The time zones where each day starts first and ends last. The server doesn't know the
+	 * user's zone, so a date is today when it is today in any of them.
+	 */
+	public static final ZoneOffset EARLIEST_ZONE = ZoneOffset.ofHours(14);
+	public static final ZoneOffset LATEST_ZONE = ZoneOffset.ofHours(-12);
+
+	/** Health limits: the lowest daily calorie target. */
+	public static final int MIN_TARGET_KCAL_FEMALE = 1200;
+	public static final int MIN_TARGET_KCAL_MALE = 1500;
+	/** Only catches typing mistakes in the target. */
+	public static final int MAX_TARGET_KCAL = 6000;
+
+	/** How fast the weight can change. The highest one is a health limit. */
+	public static final int MIN_GRAMS_PER_WEEK = 50;
+	public static final int MAX_GRAMS_PER_WEEK = 900;
+	public static final int DEFAULT_GRAMS_PER_WEEK = 250;
 
 	private Limits() {
 	}
