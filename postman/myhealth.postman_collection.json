@@ -7,36 +7,286 @@
   "auth": {
     "type": "oauth2",
     "oauth2": [
-      { "key": "grant_type", "value": "authorization_code_with_pkce", "type": "string" },
-      { "key": "authUrl", "value": "{{issuerUrl}}/oauth2/authorize", "type": "string" },
-      { "key": "accessTokenUrl", "value": "{{issuerUrl}}/oauth2/token", "type": "string" },
-      { "key": "clientId", "value": "{{clientId}}", "type": "string" },
-      { "key": "scope", "value": "openid profile email", "type": "string" },
-      { "key": "redirect_uri", "value": "https://oauth.pstmn.io/v1/callback", "type": "string" },
-      { "key": "challengeAlgorithm", "value": "S256", "type": "string" },
-      { "key": "useBrowser", "value": true, "type": "boolean" },
-      { "key": "client_authentication", "value": "body", "type": "string" },
-      { "key": "addTokenTo", "value": "header", "type": "string" },
-      { "key": "tokenName", "value": "myhealth", "type": "string" }
+      {
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "{{issuerUrl}}/oauth2/authorize",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "{{issuerUrl}}/oauth2/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "{{clientId}}",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "openid profile email",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "https://oauth.pstmn.io/v1/callback",
+        "type": "string"
+      },
+      {
+        "key": "challengeAlgorithm",
+        "value": "S256",
+        "type": "string"
+      },
+      {
+        "key": "useBrowser",
+        "value": true,
+        "type": "boolean"
+      },
+      {
+        "key": "client_authentication",
+        "value": "body",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "tokenName",
+        "value": "myhealth",
+        "type": "string"
+      }
     ]
   },
   "variable": [
-    { "key": "issuerUrl", "value": "http://localhost:8081" },
-    { "key": "clientId", "value": "myhealth-postman" },
-    { "key": "baseUrl", "value": "http://localhost:8083/api/v1" }
+    {
+      "key": "issuerUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "clientId",
+      "value": "myhealth-postman"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083/api/v1"
+    },
+    {
+      "key": "weightId",
+      "value": "1"
+    }
   ],
   "item": [
     {
-      "name": "Login check",
-      "request": {
-        "description": "The path doesn't exist. 404 = the token is accepted. 401 = no valid token. 403 = the user doesn't have the USER role.",
-        "method": "GET",
-        "url": {
-          "raw": "{{baseUrl}}/login-check",
-          "host": ["{{baseUrl}}"],
-          "path": ["login-check"]
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Get profile",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"LIGHT_MOVEMENT\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"ON_YOUR_FEET\",\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            }
+          }
         }
-      }
+      ]
+    },
+    {
+      "name": "Weights",
+      "item": [
+        {
+          "name": "List weights",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/weights?from=2026-01-01&to=2026-01-31&page=0&size=20&sort=date,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weights"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-01-01",
+                  "description": "Optional: first day, included",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-01-31",
+                  "description": "Optional: last day, included",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "From 0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "description": "Default 20, max 100",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "date,desc",
+                  "description": "Default date,desc",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get weight",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/weights/{{weightId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weights",
+                "{{weightId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create weight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-05\",\n  \"kilos\": 80.55\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weights",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weights"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update weight",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-05\",\n  \"kilos\": 80.25,\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weights/{{weightId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weights",
+                "{{weightId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete weight",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/weights/{{weightId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weights",
+                "{{weightId}}"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

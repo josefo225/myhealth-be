@@ -1,0 +1,22 @@
+package com.shk.myhealth.dto.request;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import com.shk.myhealth.config.Limits;
+import com.shk.myhealth.entity.ActivityLevel;
+import com.shk.myhealth.entity.Sex;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+
+/** Body of {@code POST /api/v1/profile}. */
+public record ProfileCreateRequest(
+		@NotNull @DecimalMin(Limits.MIN_HEIGHT_CM) @DecimalMax(Limits.MAX_HEIGHT_CM)
+		@Digits(integer = 3, fraction = 1) BigDecimal heightCm,
+		@NotNull LocalDate birthDate,
+		@NotNull Sex sex,
+		@NotNull ActivityLevel activityLevel) {
+}

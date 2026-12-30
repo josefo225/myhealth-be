@@ -56,6 +56,8 @@ public class SecurityConfig {
 						// The actuator runs on its own private port (8093), never exposed publicly.
 						.requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
 						.requestMatchers("/error").permitAll()
+						// API description: only enabled in the local profile (404 elsewhere).
+						.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 						.anyRequest().hasRole(USER_ROLE))
 				.oauth2ResourceServer(resourceServer -> resourceServer
 						.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesConverter()))
