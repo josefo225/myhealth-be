@@ -1,0 +1,112 @@
+# myhealth — notes for the frontend
+
+Decisions and hints from the backend that the frontend (myhealth-ui) must take into account. Updated with
+every backend feature.
+
+## API basics
+
+- **Base URL (local):** `http://localhost:8083/api/v1`. Swagger UI is at
+  `http://localhost:8083/swagger-ui.html` (OpenAPI JSON at `/v3/api-docs`), only when the backend runs
+  locally. The TypeScript types can be generated from it.
+- **CORS** allows only `http://localhost:5175` locally.
+- **Login:** every endpoint needs `Authorization: Bearer <access token>` from gatekeeper. Its
+  `INTEGRATION.md` is the full guide. The client id is `myhealth-web`, the redirect URI
+  `http://localhost:5175/callback` and the post-logout one `http://localhost:5175/`.
+  - `401 auth.unauthenticated`: refresh the token once and retry. If that fails, start the login again.
+  - `403 auth.forbidden`: the user doesn't have the role `USER`. Show "no access"; a new login would loop.
+- **Numbers** are JSON numbers (`80.55`). **Dates** without a time are `YYYY-MM-DD`: send the day of the
+  user's device.
+- **Lists** are paged: `page` (from 0), `size` (20 by default, 100 at most) and `sort` (`date,desc`). The
+  answer has `content` and `page` (`size`, `number`, `totalElements`, `totalPages`).
+- **Editing:** send back the `version` that was read. An old one gets a `409`: reload and let the user try
+  again.
+- **Request id:** every answer has an `X-Request-Id` header, and every error the same value as
+  `requestId`. Show it with an error, to find it in the logs.
+
+## Errors
+
+RFC 9457 Problem Details. The backend writes only English: **translate by `code`**, with the values of
+`args`, never by the text.
+
+```json
+{ "status": 422, "title": "Unprocessable Content", "detail": "There is already a weight on 2026-01-05",
+  "code": "weight.dateTaken", "args": { "date": "2026-01-05" }, "requestId": "3f1c2a9e-..." }
+```
+
+`request.validation` has the first error of each field in `errors`:
+
+```json
+{ "status": 400, "code": "request.validation",
+  "errors": { "kilos": { "code": "DecimalMax", "message": "must be less than or equal to 300",
+                         "args": { "inclusive": true, "value": "300" } } } }
+```
+
+| Code | Status | `args` | Meaning |
+|---|---|---|---|
+| `request.validation` | 400 | — | Invalid body; see `errors` |
+| `request.invalidSort` | 400 | `property` | Unknown `sort` property |
+| `request.invalid` | 4xx | — | Any other invalid request (malformed JSON, unknown enum value, wrong date, unknown path) |
+| `auth.unauthenticated` | 401 | — | No valid access token |
+| `auth.forbidden` | 403 | — | The user doesn't have the role `USER` |
+| `profile.notFound` | 404 | `id` | The user has no profile yet: show the form to create it |
+| `profile.exists` | 422 | — | The user already has a profile: edit it instead |
+| `profile.age` | 422 | `min`, `max` | The age must be between 18 and 120 years |
+| `weight.notFound` | 404 | `id` | It doesn't exist or belongs to another user |
+| `weight.dateTaken` | 422 | `date` | There is already a weight on that day: offer to edit it |
+| `weight.futureDate` | 422 | `date` | The date is in the future |
+| `weight.dateTooOld` | 422 | `date`, `min` | The date is before 1900-01-01: probably a typing mistake |
+| `conflict.version` | 409 | `id` | Someone changed it meanwhile; reload |
+| `conflict.data` | 409 | — | It conflicts with existing data, for example the same request sent twice; reload |
+| `server.error` | 500 | — | Unexpected error |
+
+| Field rule | `args` | Meaning |
+|---|---|---|
+| `NotNull` | — | Required |
+| `DecimalMin`, `DecimalMax` | `value`, `inclusive` | Lowest and highest value |
+| `Digits` | `integer`, `fraction` | Too many digits: `fraction` is the most decimals |
+
+## Profile
+
+Each user has at most one, so its address has no id. After the first login, `GET /profile` answers
+`404 profile.notFound`: ask for the data before anything else.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /profile` | The user's profile |
+| `POST /profile` | Creates it (201) |
+| `PUT /profile` | Changes all the fields, with `version` |
+
+```json
+{ "heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT",
+  "version": 0 }
+```
+
+- `heightCm`: from 100 to 250, with up to 1 decimal. The user must be 18 or older.
+- `sex`: `MALE` or `FEMALE`. Explain that it is only for the calorie formula and the health limits.
+- `activityLevel` describes daily life **without exercise**. Say it clearly in the form: exercise is
+  recorded apart, and counting it here would count it twice.
+
+| `activityLevel` | Example |
+|---|---|
+| `MOSTLY_SITTING` | Desk work, little walking |
+| `LIGHT_MOVEMENT` | Desk work, housework and some walking |
+| `ON_YOUR_FEET` | Waiter, shop assistant |
+| `PHYSICAL_WORK` | Farm work, construction |
+
+## Weights
+
+At most one per day. Past days are accepted (from 1900-01-01), future ones aren't.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /weights` | Newest first. Optional `from` and `to` (dates, both included) |
+| `GET /weights/{id}` | One weight |
+| `POST /weights` | Creates it (201) |
+| `PUT /weights/{id}` | Changes the date and the kilos, with `version` |
+| `DELETE /weights/{id}` | Really deletes it (204): ask the user to confirm |
+
+```json
+{ "id": 1, "date": "2026-01-05", "kilos": 80.55, "version": 0 }
+```
+
+- `kilos`: from 30 to 300, with up to 2 decimals.

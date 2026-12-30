@@ -9,9 +9,10 @@ see each week if a diet needs a change. Its web app is
 
 Java 25, Spring Boot 4, Gradle, PostgreSQL.
 
-**Status:** in development. There are no endpoints yet.
+**Status:** in development.
 
 - [FEATURES.md](FEATURES.md): what is done and what comes next, by phase.
+- [FRONTEND.md](FRONTEND.md): the API's contract, for the web app.
 - [CLAUDE.md](CLAUDE.md): the project's decisions and working rules.
 
 ## Run locally
@@ -39,7 +40,8 @@ local development only, not a production image.
 
 | What | URL |
 |---|---|
-| API | http://localhost:8083 |
+| API | http://localhost:8083/api/v1 |
+| Swagger UI (local only) | http://localhost:8083/swagger-ui.html |
 | Monitoring (actuator) | http://localhost:8093/actuator/health, `/info`, `/prometheus` |
 
 The `local` profile (`application-local.properties`, set by `bootRun` and `compose.yaml`) points to the
@@ -62,8 +64,8 @@ project). Register myhealth there **once**, as its admin (in its admin UI):
 3. Grant each user access to `myhealth` with the role `USER`.
 
 **Postman:** import `postman/myhealth.postman_collection.json`. In the collection's Authorization tab,
-"Get New Access Token" logs in on gatekeeper's page. Tokens last 10 minutes. The request *Login check*
-answers 404 when the token is accepted.
+"Get New Access Token" logs in on gatekeeper's page. Tokens last 10 minutes. The same token
+works in Swagger UI ("Authorize" button) and in [postman/curl.md](postman/curl.md).
 
 **Database changes:** the whole schema is `sql/script.sql`, edited in place, and Docker only runs it when
 the data volume is empty. Each PR that changes it lists a one-off SQL command to apply to an existing
@@ -89,7 +91,8 @@ Never activate the `local` profile.
 ### 2. Database
 
 1. An **own** PostgreSQL database and user, e.g. `myhealth`.
-2. Run `sql/script.sql` **once** on the empty database, as its owner: it creates the `myhealth` schema.
+2. Run `sql/script.sql` **once** on the empty database, as its owner: it creates the `myhealth` schema
+   and its tables.
 3. Later schema changes: the one-off SQL commands listed in each PR, in order, before deploying the new
    version (the startup validates the schema).
 

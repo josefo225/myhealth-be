@@ -27,12 +27,15 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.shk.myhealth.controller.ProfileController;
+import com.shk.myhealth.service.ProfileService;
+
 /**
  * Who can call the API. The decoder is mocked (Spring Boot's own checks the signature,
  * {@code iss}, {@code aud} and {@code exp}); the roles converter is real. The path doesn't
  * exist, so a 404 means that the request got past the security.
  */
-@WebMvcTest(properties = "myhealth.cors.allowed-origins=http://localhost:5175")
+@WebMvcTest(controllers = ProfileController.class, properties = "myhealth.cors.allowed-origins=http://localhost:5175")
 @Import({ SecurityConfig.class, CorsConfig.class })
 class SecurityConfigTest {
 
@@ -44,6 +47,9 @@ class SecurityConfigTest {
 
 	@MockitoBean
 	private JwtDecoder jwtDecoder;
+
+	@MockitoBean
+	private ProfileService profileService;
 
 	/** Without this setting, the tokens gatekeeper issues for other apps would be accepted. */
 	@Test

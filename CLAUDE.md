@@ -87,16 +87,26 @@ something different, this file wins.
 - **Users:** it is for the owner, but every row belongs to a user and is only visible to that user. There
   is no sharing.
 - **Goal:** lose, maintain or gain weight, chosen in the app. Losing and gaining have an optional speed in
-  kg per week (0.25 if it isn't chosen); maintaining has none. The app suggests a daily calorie target
-  and the user can change it, always inside the *Health limits*.
+  **grams per week** (a whole number from 50 to 900, 250 if it isn't chosen); maintaining has none. The
+  app suggests a daily calorie target and the user can change it, always inside the *Health limits*. Each
+  change of goal is saved with its date, and a week uses the goal it had.
 - **Target:** the same every day, also on days with exercise. It starts from the estimate (resting +
   daily movement, adjusted to the goal). After two weeks of records, the app suggests a new one from the
-  real average burned, and it only changes if the user accepts it.
+  real average burned, and it only changes if the user accepts it. A new weight changes the suggestion,
+  never the target. If the speed needs fewer calories than the health limit, the app suggests the limit
+  and says that the change will be slower.
 - **Plan and record are different things.** The weekly plan says what is expected; the daily record says
   what happened. The user confirms, changes, skips or adds, and **only what is confirmed counts**.
 - **Calories burned** in a day have three parts: resting (Mifflin-St Jeor, from weight, height, age and
   sex), daily movement (the activity level, which describes daily life **without exercise**) and
   exercise. All are estimates, and the weight over several weeks is what confirms them.
+- **Activity levels**, as a factor of the resting calories: `MOSTLY_SITTING` 1.4, `LIGHT_MOVEMENT` 1.5,
+  `ON_YOUR_FEET` 1.6 and `PHYSICAL_WORK` 2.0. Adapted from the examples of the
+  [FAO](https://www.fao.org/4/y5686e/y5686e07.htm) (table 5.1), rounded and without the exercise.
+- **Profile:** one per user, so it has no list and its address has no id. Height from 100 to 250 cm, age
+  from 18 to 120 years (the oldest only catches typing mistakes).
+- **Weight:** one per day, from 30 to 300 kg with up to 2 decimals, never in the future or before
+  1900. Its list filters by dates instead of `name`, and it is really deleted.
 - **The watch's active calories**, one number per day typed by the user, already include daily movement
   and exercise. On a day that has them, burned = resting + active, and the other two aren't added.
 - **Exercise calories** are estimated from the MET (Compendium of Physical Activities), the minutes and
@@ -136,7 +146,7 @@ the owner's approval.
 |---|---|---|
 | Lowest daily target, women | 1,200 kcal | [Harvard Health](https://www.health.harvard.edu/staying-healthy/calorie-counting-made-easy) |
 | Lowest daily target, men | 1,500 kcal | The same |
-| Fastest change in weight | 0.9 kg per week | [Harvard Health](https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss) (1 to 2 pounds, for losing weight) |
+| Fastest change in weight | 900 g per week | [Harvard Health](https://www.health.harvard.edu/staying-healthy/calorie-deficit-explained-is-it-a-safe-sustainable-approach-to-weight-loss) (1 to 2 pounds, for losing weight) |
 | Age | 18 or older | The limits above are for adults |
 
 ### Technical
@@ -150,16 +160,16 @@ the owner's approval.
   have **no defaults** in `application.properties`, so a deployment that forgets one fails at startup.
   The local values live in `application-local.properties` (profile `local`, set by `bootRun`).
 - **Secrets:** the USDA key is only an environment variable. Locally it goes in `.env`, which git ignores.
-- **Libraries arrive with the feature that uses them.** Not added yet: validation, MapStruct and
-  springdoc (the first endpoints).
+- **Libraries arrive with the feature that uses them.**
+- **Limits** of the accepted values (height, weight, age, calories, speed) are constants in
+  `config/Limits.java`, never written in each class.
 - **No Java formatter**, like the other backends (the owner's choice).
 - **Language:** everything in code is English (names, comments, SQL, messages).
 - **API:** versioned under `/api/v1/...`, thin controllers, business logic in services, pagination with
   `Pageable`, errors as RFC 9457 Problem Details with a stable `code` and its `args`. The backend writes
   only English and the frontend translates by `code`.
 - **Errors:** `ResourceNotFoundException` → 404 (also when it belongs to another user),
-  `BusinessRuleException` → 422, an old `version` → 409, an invalid body → 400 with `errors`. Copied from
-  mybudget-be with the first endpoints.
+  `BusinessRuleException` → 422, an old `version` → 409, an invalid body → 400 with `errors`.
 - **Security:** an OAuth2 resource server that accepts only gatekeeper's tokens with `aud = myhealth` and
   the `USER` role. **Closed by default.** Services get the user id only from `CurrentUser.id()` (the
   token's `sub`), and user data is always queried with it. No passwords, emails or profiles of
@@ -183,8 +193,9 @@ the owner's approval.
 
 ## CRUD implementation
 
-Every CRUD follows this pattern. Until this repository has its first one, the reference is
-mybudget-be's Accounts feature (the `Account*` classes in `../../mybudget/mybudget-be`).
+Every CRUD follows this pattern. The reference is the `Weight*` classes, and for what they don't have
+(relations, `name` filter, computed values), mybudget-be's Accounts feature (the `Account*` classes in
+`../../mybudget/mybudget-be`).
 For a resource `Foo`:
 
 ### Entity (`entity/Foo.java`)

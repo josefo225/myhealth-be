@@ -1,0 +1,50 @@
+# myhealth — curl requests
+
+The same requests as `myhealth.postman_collection.json`. Every call needs a gatekeeper access token (10
+minutes). Get one with Postman (setup in the [README](../README.md#login-gatekeeper)), copy it and set it
+in the terminal:
+
+```bash
+TOKEN=eyJ...
+```
+
+On Windows (Git Bash), `-d '...'` sends accented text in the Windows code page and the API answers `400`.
+Put such bodies in a UTF-8 file and send it with `--data-binary @body.json`.
+
+## Profile
+
+```bash
+# Get the profile (404 until it is created)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/profile
+
+# Create it (sex: MALE, FEMALE; activityLevel: MOSTLY_SITTING, LIGHT_MOVEMENT, ON_YOUR_FEET, PHYSICAL_WORK)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/profile \
+  -H "Content-Type: application/json" \
+  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT"}'
+
+# Update it (all the fields and the version you loaded)
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/profile \
+  -H "Content-Type: application/json" \
+  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "ON_YOUR_FEET", "version": 0}'
+```
+
+## Weights
+
+```bash
+# List weights, newest first (all optional: from, to, page, size, sort)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/weights?from=2026-01-01&to=2026-01-31&page=0&size=20&sort=date,desc"
+
+# Get a weight
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/weights/1
+
+# Create a weight (one per day)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/weights \
+  -H "Content-Type: application/json" -d '{"date": "2026-01-05", "kilos": 80.55}'
+
+# Update a weight (all the fields and the version you loaded)
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/weights/1 \
+  -H "Content-Type: application/json" -d '{"date": "2026-01-05", "kilos": 80.25, "version": 0}'
+
+# Delete a weight
+curl -H "Authorization: Bearer $TOKEN" -X DELETE http://localhost:8083/api/v1/weights/1
+```

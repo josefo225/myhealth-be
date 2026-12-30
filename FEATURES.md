@@ -20,12 +20,13 @@ week, together with the weight, if the diet needs a change.
 - [x] **Login with gatekeeper:** the app accepts only gatekeeper's tokens for `myhealth` with the role
       `USER`, and reads the user's id from them. Closed by default. Needs the application registered in
       gatekeeper first (a feature of myhealth-ui).
-- [ ] **Profile, goal and weight:** height, birth date, sex and activity level (daily life only, without
-      exercise). The goal (lose, maintain or gain weight), with an optional speed in kg per week. The app
-      suggests a daily calorie target from both, inside the health limits, and the user can change it.
-      The weight is recorded over time, for example once a week. The first endpoints, so the error
+- [x] **Profile and weight:** height, birth date, sex and activity level (daily life only, without
+      exercise). The weight is recorded over time, at most once a day. The first endpoints, so the error
       handling and the API contract (`FRONTEND.md`) start here.
-      - To decide: the activity levels and their factors, with a source.
+- [ ] **Goal and calorie target:** the goal (lose, maintain or gain weight), with an optional speed in grams
+      per week. The app suggests a daily calorie target from the profile, the weight and the goal, inside
+      the health limits. The user accepts it or changes it, and it stays until they change it again. Each
+      change of goal is saved with its date.
 - [ ] **Foods:** search in the USDA's FoodData Central (all its collections except *Branded*) and save the
       chosen food in the app, with its calories, protein, carbohydrates and fat. The user can also add
       their own foods, typing the label's amount and values as printed, and rename any. Each food is
