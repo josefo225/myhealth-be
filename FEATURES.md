@@ -52,6 +52,12 @@ week, together with the weight, if the diet needs a change.
       track, slower than the goal, faster than the goal or not enough data. After two weeks of records it
       suggests a new target from the real average burned. Numbers and a comparison, never medical advice.
       - To decide: the difference from the goal that still counts as on track.
+- [ ] **Body measurements:** the user chooses in the profile what to track besides the weight: the values
+      of a smart scale (body fat...) or skinfolds measured with a caliper. Each one is recorded by date. The
+      app calculates the BMI, and the body fat from the skinfolds with Jackson-Pollock. Its versions of 3
+      and 7 skinfolds are two separate methods: the user chooses one or both. Results of different methods
+      are never mixed.
+      - To decide: which values of the scale, and if body measures (waist...) are included.
 - [ ] **Strength log:** the exercises of a strength session (bench press, squat...) with the repetitions
       and kilos of each set, so the history doesn't depend on a gym app. The volume is calculated. A list
       of about 50 gym exercises, and the user can add their own.
