@@ -44,7 +44,7 @@ week, together with the weight, if the diet needs a change.
       their own foods, typing the label's amount and values as printed, and rename any. Each food is
       measured per 100 g or 100 ml and has its own named portions ("1 slice = 30 g"). The USDA key is a
       secret: only in an environment variable, never in the repository.
-- [ ] **Recipes:** a dish made of several foods, with its number of servings. Its calories and nutrients
+- [x] **Recipes:** a dish made of several foods, with its number of servings. Its calories and nutrients
       are calculated from the ingredients. It is planned and recorded by servings, like any other food.
 - [ ] **Exercises:** about 20 common activities, with their intensity (MET) from the Compendium of
       Physical Activities. Calories are estimated from the MET, the minutes and the weight. Strength

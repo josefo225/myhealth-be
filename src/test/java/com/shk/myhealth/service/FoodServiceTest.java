@@ -43,6 +43,7 @@ import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.FoodMapper;
 import com.shk.myhealth.repository.FoodRepository;
+import com.shk.myhealth.repository.RecipeRepository;
 
 @ExtendWith(MockitoExtension.class)
 class FoodServiceTest {
@@ -55,6 +56,8 @@ class FoodServiceTest {
 
 	@Mock
 	private FoodRepository repository;
+	@Mock
+	private RecipeRepository recipeRepository;
 	@Spy
 	private FoodMapper mapper = Mappers.getMapper(FoodMapper.class);
 	@Mock
@@ -163,6 +166,18 @@ class FoodServiceTest {
 		assertThatThrownBy(() -> service.update(1L, update("Toast", LABEL)))
 				.isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("food.nameTaken");
 		verify(repository, never()).saveAndFlush(any());
+	}
+
+	@Test
+	void theUnitOfAFoodInARecipeCanNotChange() {
+		found(own());
+		when(recipeRepository.existsByUserIdAndIngredientsFoodId(USER_ID, 1L)).thenReturn(true);
+
+		assertThatThrownBy(() -> service.update(1L, new FoodUpdateRequest("Bread", FoodUnit.ML, THIRTY, LABEL, PORTIONS, 2L)))
+				.isInstanceOf(BusinessRuleException.class).extracting("code", "args")
+				.containsExactly("food.unitInUse", Map.of("unit", FoodUnit.G));
+		verify(repository, never()).saveAndFlush(any());
+		assertThat(service.update(1L, update("White bread", LABEL)).name()).isEqualTo("White bread");
 	}
 
 	@Test

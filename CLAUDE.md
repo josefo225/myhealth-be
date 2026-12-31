@@ -166,9 +166,17 @@ something different, this file wins.
 - **Limits of a food**, only for typing mistakes: 1,000 kcal per 100 g or ml, and 110 g of nutrients per 100 g or 160 g
   per 100 ml. The calories are never compared with the nutrients: alcohol, fiber and sweeteners would fail.
 - **Portions** are part of the food, without endpoints of their own. A plan or a record copies the amount, so changing
-  a portion doesn't change the past.
+  a portion doesn't change the past. A recipe keeps the amount of its portions until it is saved again: then all of
+  them are calculated with the food's current portions.
+- **The unit of a food** (g or ml) can't change while some recipe has it, hidden ones too: 60 g would become 60 ml.
 - **Recipes** have ingredients and a number of servings, and are recorded by servings. A recipe can't
-  contain another recipe.
+  contain another recipe. Each user has their own: hidden, never deleted, and with the same rule for the names as
+  the foods. Cooked weight, cooking steps and notes are left out on purpose.
+- **Ingredients of a recipe:** a food (the same one can repeat) with either an amount or a number of its portions. With
+  portions, both the portions and the amount are saved. A hidden food stays in the recipes that have it, but can't be
+  added to others.
+- **The values of a recipe are never saved:** they are calculated from its foods, so correcting a food changes them at
+  once. The values of an amount of food are only calculated in `NutrientCalculator`, which doesn't round until the end.
 - **Past days don't change.** A day copies the plan the first time it is opened, and a confirmed food saves
   its calories and nutrients at that moment. The resting calories use the last weight up to that day. The
   activity level of a day and the calories of a confirmed exercise are also kept.

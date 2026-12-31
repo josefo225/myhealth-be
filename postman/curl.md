@@ -145,6 +145,30 @@ curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/usda
   -H "Content-Type: application/json" -d '{"name": "Banana"}'
 ```
 
+## Recipes
+
+```bash
+# List recipes by name (all optional: name, active=false for the hidden ones, page, size, sort)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/recipes?name=toast&active=true&page=0&size=20&sort=name"
+
+# Get a recipe with its ingredients
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/recipes/1
+
+# Create a recipe (each ingredient: an amount in the food's unit, or a portion of the food)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/recipes \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Toast", "servings": 2, "ingredients": [{"foodId": 1, "portion": {"name": "1 slice", "quantity": 2}}, {"foodId": 1, "amount": 10}]}'
+
+# Update a recipe (all the fields and the version you loaded)
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/recipes/1 \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Toast", "servings": 1, "ingredients": [{"foodId": 1, "amount": 60}], "version": 0}'
+
+# Hide a recipe (active true shows it again)
+curl -H "Authorization: Bearer $TOKEN" -X PATCH http://localhost:8083/api/v1/recipes/1/active \
+  -H "Content-Type: application/json" -d '{"active": false, "version": 1}'
+```
+
 ## Goals
 
 ```bash

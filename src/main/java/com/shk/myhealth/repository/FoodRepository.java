@@ -20,6 +20,8 @@ public interface FoodRepository extends JpaRepository<Food, Long>, JpaSpecificat
 
 	Optional<Food> findByUserIdAndFdcId(UUID userId, Long fdcId);
 
+	List<Food> findByUserIdAndIdIn(UUID userId, Collection<Long> ids);
+
 	List<Food> findByUserIdAndFdcIdIn(UUID userId, Collection<Long> fdcIds);
 
 	/** The user's foods, hidden ones too, with that name, ignoring case and accents. */
