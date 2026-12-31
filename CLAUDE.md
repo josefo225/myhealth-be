@@ -151,10 +151,22 @@ something different, this file wins.
 - **Foods** come from the USDA's FoodData Central (public domain) or are added by the user. A food chosen
   from the USDA is saved here, so the app doesn't depend on that service to show past days. Each food
   has calories, protein, carbohydrates and fat.
+- **Each user has their own list of foods**, also with the USDA's: a copy, so a change of name is only theirs. Names
+  can't repeat, ignoring case and accents, and each USDA food is saved once. Foods are hidden, never deleted,
+  because recipes and plans use them.
+- **USDA foods:** without *Branded*, and without the ones that miss one of the four values (an empty value isn't a 0).
+  The calories are the nutrient 1008, or 2048, or 2047. Always per 100 g, also liquids. Only the name and the
+  portions can change, and their values are never updated from the USDA.
+- **The USDA's search** is apart from the user's list, only in English, with 5 seconds at most and no retries. Its key
+  goes in a header, and what the user searches is never in the logs.
 - **Units:** metric only. A food is measured per 100 g or per 100 ml, and has its own list of named
   portions ("1 cup = 240 ml"). A new measure is data, never code.
 - **Labels:** the user types a label's amount and values as printed ("per 30 g"), and the backend converts
-  them to 100 g or 100 ml.
+  them to 100 g or 100 ml. What was typed is what is saved, and the 100 are calculated each time.
+- **Limits of a food**, only for typing mistakes: 1,000 kcal per 100 g or ml, and 110 g of nutrients per 100 g or 160 g
+  per 100 ml. The calories are never compared with the nutrients: alcohol, fiber and sweeteners would fail.
+- **Portions** are part of the food, without endpoints of their own. A plan or a record copies the amount, so changing
+  a portion doesn't change the past.
 - **Recipes** have ingredients and a number of servings, and are recorded by servings. A recipe can't
   contain another recipe.
 - **Past days don't change.** A day copies the plan the first time it is opened, and a confirmed food saves

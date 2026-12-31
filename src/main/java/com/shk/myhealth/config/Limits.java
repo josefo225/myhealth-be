@@ -42,6 +42,19 @@ public final class Limits {
 	public static final int MAX_STUDY_AGE_MALE = 61;
 	public static final int MAX_STUDY_AGE_FEMALE = 55;
 
+	/** Foods: they only catch typing mistakes. The labels round their numbers, so the sum can pass 100 g. */
+	public static final int MAX_FOOD_NAME = 200;
+	public static final String MIN_LABEL_AMOUNT = "1";
+	public static final String MAX_LABEL_AMOUNT = "1000";
+	public static final int MAX_KCAL_PER_100 = 1000;
+	public static final int MAX_NUTRIENTS_PER_100_G = 110;
+	/** 100 ml can weigh more than 100 g (honey, about 140 g). */
+	public static final int MAX_NUTRIENTS_PER_100_ML = 160;
+	public static final int MAX_PORTIONS = 30;
+	public static final int MAX_PORTION_NAME = 100;
+	public static final String MIN_PORTION_AMOUNT = "0.1";
+	public static final String MAX_PORTION_AMOUNT = "5000";
+
 	/** Only catches typing mistakes (e.g. the year 0206). */
 	public static final LocalDate OLDEST_DATE = LocalDate.of(1900, 1, 1);
 

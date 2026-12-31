@@ -27,6 +27,10 @@ docker compose up -d postgres   # PostgreSQL on 127.0.0.1:5434, created from sql
 ./gradlew test                  # unit tests (no database needed)
 ```
 
+**The USDA key** (the search of foods): get a free one at https://fdc.nal.usda.gov/api-key-signup and write it in
+a file `.env` in this folder, which git ignores: `USDA_API_KEY=...`. Without it, the app uses the USDA's public
+test key, with only a few searches per hour.
+
 **Working on the frontend**, with only Docker (no JDK):
 
 ```bash
@@ -91,8 +95,8 @@ Never activate the `local` profile.
 ### 2. Database
 
 1. An **own** PostgreSQL database and user, e.g. `myhealth`.
-2. Run `sql/script.sql` **once** on the empty database, as its owner: it creates the `myhealth` schema
-   and its tables.
+2. Run `sql/script.sql` **once** on the empty database, as its owner: it creates the `myhealth` schema,
+   its tables and the extension `unaccent` (part of PostgreSQL's standard "contrib" package).
 3. Later schema changes: the one-off SQL commands listed in each PR, in order, before deploying the new
    version (the startup validates the schema).
 
@@ -107,6 +111,7 @@ Environment variables. A missing required setting stops the application at start
 | Database password | `DB_PASSWORD` | yes | (secret) |
 | gatekeeper's issuer URL | `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI` | yes | `https://login.example.com` |
 | The web app's origins, separated by commas | `CORS_ALLOWED_ORIGINS` | yes | `https://health.example.com` |
+| Key of the USDA's FoodData Central ([free](https://fdc.nal.usda.gov/api-key-signup)) | `USDA_API_KEY` | yes | (secret) |
 | JSON logs (ECS) | `LOGGING_STRUCTURED_FORMAT_CONSOLE` | recommended | `ecs` |
 
 ### 4. Network, monitoring and backups
@@ -114,5 +119,6 @@ Environment variables. A missing required setting stops the application at start
 - The API listens on `8083` (HTTP), behind a reverse proxy that terminates **HTTPS**.
 - The **management port `8093` is never public**: only the monitoring system reaches it.
 - The database is its own, never shared with another app, and reachable only from myhealth.
+- The app calls `https://api.nal.usda.gov` (443): allow it if the outgoing traffic is restricted.
 - Every response has an `X-Request-Id`, which finds the request in the logs.
 - **Back up** the database: it holds private health data.

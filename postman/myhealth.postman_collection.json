@@ -88,6 +88,14 @@
     {
       "key": "tapeMeasureId",
       "value": "1"
+    },
+    {
+      "key": "foodId",
+      "value": "1"
+    },
+    {
+      "key": "fdcId",
+      "value": "173944"
     }
   ],
   "item": [
@@ -626,6 +634,212 @@
               "path": [
                 "tape-measures",
                 "{{tapeMeasureId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Foods",
+      "item": [
+        {
+          "name": "List foods",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/foods?name=bread&active=false&page=0&size=20&sort=name",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "foods"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "bread",
+                  "description": "Optional: part of the name, ignoring case and accents",
+                  "disabled": true
+                },
+                {
+                  "key": "active",
+                  "value": "false",
+                  "description": "Optional: false = only the hidden ones",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "From 0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "description": "Default 20, max 100",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "name",
+                  "description": "Default name",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get food",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/foods/{{foodId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "foods",
+                "{{foodId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create food",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bread\",\n  \"unit\": \"G\",\n  \"amount\": 30,\n  \"nutrients\": {\n    \"kcal\": 120,\n    \"proteinGrams\": 3,\n    \"carbsGrams\": 20.5,\n    \"fatGrams\": 2.5\n  },\n  \"portions\": [\n    {\n      \"name\": \"1 slice\",\n      \"amount\": 30\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/foods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "foods"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update food",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"White bread\",\n  \"unit\": \"G\",\n  \"amount\": 30,\n  \"nutrients\": {\n    \"kcal\": 120,\n    \"proteinGrams\": 3,\n    \"carbsGrams\": 20.5,\n    \"fatGrams\": 2.5\n  },\n  \"portions\": [],\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/foods/{{foodId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "foods",
+                "{{foodId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hide or show food",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false,\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/foods/{{foodId}}/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "foods",
+                "{{foodId}}",
+                "active"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "USDA foods",
+      "item": [
+        {
+          "name": "Search the USDA",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/usda-foods?query=banana&page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usda-foods"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "banana",
+                  "description": "In English, from 2 to 100 characters"
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "From 0",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Save a USDA food",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Banana\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usda-foods/{{fdcId}}/save",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usda-foods",
+                "{{fdcId}}",
+                "save"
               ]
             }
           }
