@@ -997,6 +997,63 @@
       ]
     },
     {
+      "name": "Exercises",
+      "item": [
+        {
+          "name": "List exercises",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/exercises",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exercises"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Estimate calories",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/exercises/estimate?exercise=RUNNING&level=KMH_10&minutes=30&date=2026-01-10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exercises",
+                "estimate"
+              ],
+              "query": [
+                {
+                  "key": "exercise",
+                  "value": "RUNNING"
+                },
+                {
+                  "key": "level",
+                  "value": "KMH_10",
+                  "description": "One of the levels of the exercise"
+                },
+                {
+                  "key": "minutes",
+                  "value": "30",
+                  "description": "From 1 to 600"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-01-10",
+                  "description": "Never in the future"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Goals",
       "item": [
         {

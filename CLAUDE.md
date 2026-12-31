@@ -147,7 +147,11 @@ something different, this file wins.
   and exercise. On a day that has them, burned = resting + active, and the other two aren't added.
 - **Exercise calories** are estimated from the MET (Compendium of Physical Activities), the minutes and
   the weight. The user can correct the number. A MET already includes the energy of resting, so only
-  MET − 1 is added.
+  MET − 1 is added: (MET − 1) × kilos × hours, with the last weight up to that day.
+- **Exercises** are a fixed list in the code (`Exercise`), the same for every user: 23 activities, each with its levels.
+  The user chooses a level, never types an exact speed, and there are no values between two levels. Each level
+  has the MET and the code of the [2024 Adult Compendium](https://pacompendium.com/adult-compendium/), exactly as
+  published. Outside its ages (19 to 59, on the day of the exercise) the result is marked (`outsideStudyAge`).
 - **Foods** come from the USDA's FoodData Central (public domain) or are added by the user. A food chosen
   from the USDA is saved here, so the app doesn't depend on that service to show past days. Each food
   has calories, protein, carbohydrates and fat.
