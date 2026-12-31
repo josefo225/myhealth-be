@@ -178,7 +178,12 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/plan
 # Save a complete day (the version you loaded; null if the day was never saved)
 curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/plan/MONDAY \
   -H "Content-Type: application/json" \
-  -d '{"meals": [{"mealId": 1, "items": [{"foodId": 1, "amount": 60}, {"recipeId": 1, "servings": 0.5}]}], "version": null}'
+  -d '{"meals": [{"mealId": 1, "items": [{"foodId": 1, "amount": 60}, {"recipeId": 1, "servings": 0.5}]}],
+       "exercises": [{"exercise": "RUNNING", "level": "KMH_10", "minutes": 30}], "version": null}'
+
+# Copy a day to other ones, which are replaced
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/plan/MONDAY/copy \
+  -H "Content-Type: application/json" -d '{"days": ["TUESDAY", "FRIDAY"]}'
 ```
 
 ## Exercises

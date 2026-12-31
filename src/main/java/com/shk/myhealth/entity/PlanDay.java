@@ -52,6 +52,11 @@ public class PlanDay {
 	@OrderColumn(name = "position")
 	private List<PlanItem> items = new ArrayList<>();
 
+	@ElementCollection
+	@CollectionTable(name = "plan_exercise", joinColumns = @JoinColumn(name = "plan_day_id"))
+	@OrderColumn(name = "position")
+	private List<PlanExercise> exercises = new ArrayList<>();
+
 	@Version
 	private long version;
 
@@ -95,6 +100,14 @@ public class PlanDay {
 
 	public void setItems(List<PlanItem> items) {
 		this.items = items;
+	}
+
+	public List<PlanExercise> getExercises() {
+		return exercises;
+	}
+
+	public void setExercises(List<PlanExercise> exercises) {
+		this.exercises = exercises;
 	}
 
 	public long getVersion() {

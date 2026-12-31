@@ -87,6 +87,7 @@ RFC 9457 Problem Details. The backend writes only English: **translate by `code`
 | `plan.amountOrPortion` | 422 | `mealId`, `position` | That food has both `amount` and `portion`, or neither |
 | `plan.foodHidden` | 422 | `foodId`, `foodName` | That food is hidden and wasn't in the day: show it again first |
 | `plan.recipeHidden` | 422 | `recipeId`, `recipeName` | The same with a recipe |
+| `plan.sameDay` | 422 | `day` | A day can't be copied to itself |
 | `plan.portionUnknown` | 422 | `foodId`, `foodName`, `portion` | The food doesn't have that portion now (it was renamed or removed): let the user choose another one |
 | `meal.unknown` | 422 | `mealId` | The meal doesn't exist or belongs to another user |
 | `recipe.unknown` | 422 | `recipeId` | A recipe of the plan doesn't exist or belongs to another user |
@@ -391,15 +392,17 @@ The answer:
 
 ## Weekly plan
 
-What the user expects to eat, the same every week. Each user has one, so its address has no id. It needs the profile.
+What the user expects to eat and the exercise they expect to do, the same every week. Each user has one, so its address has no id. It needs the profile.
 
 | Endpoint | What it does |
 |---|---|
-| `GET /plan` | The complete week, with the values of each item, meal and day |
+| `GET /plan` | The complete week, with the values of each item, meal and day, and the target of the current goal |
 | `PUT /plan/{day}` | Saves one complete day (`MONDAY` to `SUNDAY`) and returns it, as in `days` |
+| `POST /plan/{day}/copy` | Replaces other days with a copy of that one, as it is saved, and returns the complete week |
 
 ```json
-{ "days": [
+{ "targetKcal": 1950, "kilos": 80.00, "weightDate": "2026-01-05", "outsideStudyAge": false,
+  "days": [
   { "day": "MONDAY", "version": 0,
     "meals": [
       { "id": 1, "name": "BREAKFAST",
@@ -411,7 +414,9 @@ What the user expects to eat, the same every week. Each user has one, so its add
             "recipe": { "id": 1, "name": "Toast", "active": true }, "servings": 0.50,
             "nutrients": { "kcal": 77.5, "proteinGrams": 1.5, "carbsGrams": 10.3, "fatGrams": 3.3 } } ],
         "total": { "kcal": 317.5, "proteinGrams": 7.5, "carbsGrams": 51.3, "fatGrams": 8.3 } } ],
-    "total": { "kcal": 317.5, "proteinGrams": 7.5, "carbsGrams": 51.3, "fatGrams": 8.3 } } ] }
+    "total": { "kcal": 317.5, "proteinGrams": 7.5, "carbsGrams": 51.3, "fatGrams": 8.3 },
+    "exercises": [ { "exercise": "RUNNING", "level": "KMH_10", "minutes": 30, "kcal": 332 } ],
+    "exerciseKcal": 332 } ] }
 ```
 
 To save that day:
@@ -419,12 +424,20 @@ To save that day:
 ```json
 { "version": 0,
   "meals": [ { "mealId": 1, "items": [ { "foodId": 1, "portion": { "name": "1 slice", "quantity": 2 } },
-                                       { "recipeId": 1, "servings": 0.5 } ] } ] }
+                                       { "recipeId": 1, "servings": 0.5 } ] } ],
+  "exercises": [ { "exercise": "RUNNING", "level": "KMH_10", "minutes": 30 } ] }
+```
+
+To copy it (at least one day; a repeated one counts once):
+
+```json
+{ "days": ["TUESDAY", "FRIDAY"] }
 ```
 
 - `days` always has the seven days, from Monday to Sunday, and each day all the meals, in order, also the empty ones.
 - `version` is `null` when the day was never saved: send it back like any other one. A 409 has the day in `args.id`.
-- **A `PUT` replaces the complete day:** a meal that isn't sent stays empty. `{ "meals": [], "version": 0 }` empties the day.
+- **A `PUT` replaces the complete day:** a meal that isn't sent stays empty. `meals` and `exercises` are always
+  required: `{ "meals": [], "exercises": [], "version": 0 }` empties the day.
 - `name` of a meal: `BREAKFAST`, `LUNCH`, `DINNER` or `SNACK`. Translate them. The user can't change the meals yet, but a
   later version will allow it: use `id`, and show any other name as it is.
 - **An item** is a food with `amount` **or** `portion`, with the same rules as an ingredient (see *Recipes*), or a recipe
@@ -435,6 +448,17 @@ To save that day:
 - **If a portion of a food changes,** each day keeps its amount until that day is saved again.
 - **What is hidden** (`active` is `false`) can stay in the day that has it. Mark it, and don't offer hidden foods or
   recipes when adding. To copy it to a day that doesn't have it, show it again first.
+- **Exercises:** from 0 to 10 in a day, with the names, levels and minutes of *Exercises*, in the order sent. The same one
+  can be there twice. An error's field is, for example, `exercises[2].minutes`.
+- **The calories of the exercises** use the user's last weight: show `kilos` and `weightDate`. Without any weight, those two
+  and every `kcal` and `exerciseKcal` are `null`, and it is not an error: ask for the weight. `outsideStudyAge` uses
+  today's age; it means the same as in the estimate.
+- **`targetKcal`** is the target of the current goal, `null` without a goal. It doesn't include exercise: show both
+  separately, and never add or subtract them. `total` is only the food.
+- **A copy** takes the meals and the exercises as they are saved, so save the open form first. It keeps the amounts of the
+  portions, and copying an empty day empties the others. The days are replaced without asking for their version: ask
+  the user to confirm. With any error nothing is copied, to any day. A hidden food or recipe is only accepted if
+  the other day already has it. A 409 means that someone changed one of those days at the same moment: reload.
 - Correcting a food or a recipe changes the plan at once. Only the answer is rounded, so the items can add up to a bit
   more or less than `total`.
 

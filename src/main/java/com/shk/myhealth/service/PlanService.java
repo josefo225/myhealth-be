@@ -1,13 +1,15 @@
 package com.shk.myhealth.service;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -19,29 +21,29 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.shk.myhealth.config.CurrentUser;
-import com.shk.myhealth.dto.request.IngredientRequest;
 import com.shk.myhealth.dto.request.PlanDayRequest;
-import com.shk.myhealth.dto.request.PlanDayRequest.PlanMealRequest;
-import com.shk.myhealth.dto.request.PlanItemRequest;
+import com.shk.myhealth.dto.request.PlanExerciseRequest;
 import com.shk.myhealth.dto.response.PlanDayResponse;
 import com.shk.myhealth.dto.response.PlanResponse;
-import com.shk.myhealth.entity.Food;
-import com.shk.myhealth.entity.FoodAmount;
+import com.shk.myhealth.entity.Goal;
 import com.shk.myhealth.entity.Meal;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.PlanDay;
+import com.shk.myhealth.entity.PlanExercise;
 import com.shk.myhealth.entity.PlanItem;
-import com.shk.myhealth.entity.Recipe;
+import com.shk.myhealth.entity.Profile;
+import com.shk.myhealth.entity.Weight;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.mapper.PlanMapper;
-import com.shk.myhealth.repository.FoodRepository;
+import com.shk.myhealth.repository.GoalRepository;
 import com.shk.myhealth.repository.MealRepository;
 import com.shk.myhealth.repository.PlanDayRepository;
-import com.shk.myhealth.repository.RecipeRepository;
+import com.shk.myhealth.repository.ProfileRepository;
+import com.shk.myhealth.repository.WeightRepository;
 
 /**
  * The current user's weekly plan, saved one complete day at a time. Its values are always calculated from the foods,
- * so correcting a food or a recipe changes them.
+ * so correcting a food or a recipe changes them. The calories of its exercises use the last weight.
  */
 @Service
 @Transactional(readOnly = true)
@@ -51,53 +53,103 @@ public class PlanService {
 
 	private final PlanDayRepository planDayRepository;
 	private final MealRepository mealRepository;
-	private final FoodRepository foodRepository;
-	private final RecipeRepository recipeRepository;
+	private final ProfileRepository profileRepository;
+	private final WeightRepository weightRepository;
+	private final GoalRepository goalRepository;
+	private final PlanItems planItems;
 	private final PlanMapper planMapper;
 	private final CurrentUser currentUser;
 
 	public PlanService(PlanDayRepository planDayRepository, MealRepository mealRepository,
-			FoodRepository foodRepository, RecipeRepository recipeRepository, PlanMapper planMapper,
-			CurrentUser currentUser) {
+			ProfileRepository profileRepository, WeightRepository weightRepository, GoalRepository goalRepository,
+			PlanItems planItems, PlanMapper planMapper, CurrentUser currentUser) {
 		this.planDayRepository = planDayRepository;
 		this.mealRepository = mealRepository;
-		this.foodRepository = foodRepository;
-		this.recipeRepository = recipeRepository;
+		this.profileRepository = profileRepository;
+		this.weightRepository = weightRepository;
+		this.goalRepository = goalRepository;
+		this.planItems = planItems;
 		this.planMapper = planMapper;
 		this.currentUser = currentUser;
-	}
-
-	private record Available(Map<Long, Food> foods, Map<Long, Recipe> recipes) {
 	}
 
 	public PlanResponse get() {
 		List<Meal> meals = meals();
 		Map<DayOfWeek, PlanDay> days = planDayRepository.findByUserId(currentUser.id()).stream()
 				.collect(Collectors.toMap(PlanDay::getDay, Function.identity()));
-		// Hibernate then finds them in the session, instead of asking for them in small groups.
-		load(foodIds(days.values()), recipeIds(days.values()));
-		return new PlanResponse(Stream.of(DayOfWeek.values()).map(day -> toResponse(day, days.get(day), meals)).toList());
+		planItems.load(days.values());
+		Weight weight = lastWeight();
+		BigDecimal kilos = weight == null ? null : weight.getKilos();
+		// The meals are created with the profile, so it exists.
+		Profile profile = profileRepository.findByUserId(currentUser.id()).orElseThrow();
+		return new PlanResponse(
+				Stream.of(DayOfWeek.values()).map(day -> toResponse(day, days.get(day), meals, kilos)).toList(),
+				goalRepository.findFirstByUserIdOrderByStartDateDesc(currentUser.id()).map(Goal::getTargetKcal).orElse(null),
+				kilos, weight == null ? null : weight.getDate(),
+				CalorieCalculator.outsideStudyAge(profile, LocalDate.now(ZoneOffset.UTC)));
 	}
 
 	/** Replaces the complete day, or saves it for the first time. */
 	@Transactional
 	public PlanDayResponse save(DayOfWeek day, PlanDayRequest request) {
 		List<Meal> meals = meals();
-		PlanDay saved = planDayRepository.findByUserIdAndDay(currentUser.id(), day).orElse(null);
+		PlanDay planDay = find(day);
 		// The client must send the version it loaded (none for a new day); otherwise someone changed it meanwhile.
-		if (!Objects.equals(saved == null ? null : saved.getVersion(), request.version())) {
+		if (!Objects.equals(planDay.getId() == null ? null : planDay.getVersion(), request.version())) {
 			throw new ObjectOptimisticLockingFailureException(PlanDay.class, day);
 		}
-		PlanDay planDay = saved == null ? new PlanDay() : saved;
-		List<PlanItem> items = items(request.meals(), meals, planDay);
-		planDay.setUserId(currentUser.id());
-		planDay.setDay(day);
+		planDay = replace(planDay, planItems.items(request.meals(), meals, planDay), exercises(request.exercises()));
+		log.info("Plan day saved: id={}", planDay.getId());
+		Weight weight = lastWeight();
+		return toResponse(day, planDay, meals, weight == null ? null : weight.getKilos());
+	}
+
+	/** Replaces those days with a copy of the saved one: all of them, or none if there is an error. */
+	@Transactional
+	public void copy(DayOfWeek day, Set<DayOfWeek> targets) {
+		if (targets.contains(day)) {
+			throw new BusinessRuleException("plan.sameDay", "A day can't be copied to itself", Map.of("day", day));
+		}
+		meals();
+		PlanDay source = find(day);
+		planItems.load(List.of(source));
+		List<Long> ids = new ArrayList<>();
+		// Always in the order of the week, so two copies at once can't end up waiting for each other.
+		for (DayOfWeek targetDay : new TreeSet<>(targets)) {
+			PlanDay target = find(targetDay);
+			PlanItems.checkCopy(source, target);
+			ids.add(replace(target, source.getItems(), source.getExercises()).getId());
+		}
+		log.info("Plan day copied: id={}, to={}", source.getId(), ids);
+	}
+
+	/** The user's day, or a new one when it was never saved. */
+	private PlanDay find(DayOfWeek day) {
+		return planDayRepository.findByUserIdAndDay(currentUser.id(), day).orElseGet(() -> {
+			PlanDay planDay = new PlanDay();
+			planDay.setUserId(currentUser.id());
+			planDay.setDay(day);
+			return planDay;
+		});
+	}
+
+	/** Flushes, so the day has its new version. */
+	private PlanDay replace(PlanDay planDay, List<PlanItem> items, List<PlanExercise> exercises) {
 		planDay.getItems().clear();
 		planDay.getItems().addAll(items);
-		// Flushes so the response carries the new version.
-		planDay = planDayRepository.saveAndFlush(planDay);
-		log.info("Plan day saved: id={}", planDay.getId());
-		return toResponse(day, planDay, meals);
+		planDay.getExercises().clear();
+		planDay.getExercises().addAll(exercises);
+		return planDayRepository.saveAndFlush(planDay);
+	}
+
+	private static List<PlanExercise> exercises(List<PlanExerciseRequest> requests) {
+		return requests.stream().map(request -> new PlanExercise(request.exercise(),
+				ExerciseService.level(request.exercise(), request.level()).name(), request.minutes())).toList();
+	}
+
+	/** {@code null} when the user has none. */
+	private Weight lastWeight() {
+		return weightRepository.findFirstByUserIdOrderByDateDesc(currentUser.id()).orElse(null);
 	}
 
 	/** They are created with the profile. */
@@ -109,89 +161,15 @@ public class PlanService {
 		return meals;
 	}
 
-	/** @param planDay before the change: what it has can stay, also hidden */
-	private List<PlanItem> items(List<PlanMealRequest> requests, List<Meal> meals, PlanDay planDay) {
-		List<PlanItemRequest> all = requests.stream().flatMap(meal -> meal.items().stream()).toList();
-		Available available = load(
-				all.stream().map(PlanItemRequest::foodId).filter(Objects::nonNull).collect(Collectors.toSet()),
-				all.stream().map(PlanItemRequest::recipeId).filter(Objects::nonNull).collect(Collectors.toSet()));
-		Set<Long> currentFoods = foodIds(List.of(planDay));
-		Set<Long> currentRecipes = recipeIds(List.of(planDay));
-		Set<Long> usedMeals = new HashSet<>();
-		List<PlanItem> items = new ArrayList<>();
-		for (PlanMealRequest request : requests) {
-			Meal meal = meals.stream().filter(option -> option.getId().equals(request.mealId())).findFirst()
-					.orElseThrow(() -> new BusinessRuleException("meal.unknown", "The meal doesn't exist",
-							Map.of("mealId", request.mealId())));
-			if (!usedMeals.add(meal.getId())) {
-				throw new BusinessRuleException("plan.mealRepeated", "The same meal is twice in the day",
-						Map.of("mealId", meal.getId()));
-			}
-			int position = 0;
-			for (PlanItemRequest item : request.items()) {
-				Map<String, Object> where = Map.of("mealId", meal.getId(), "position", position++);
-				checkFoodOrRecipe(item, where);
-				if (item.foodId() != null) {
-					FoodAmount amount = FoodAmounts.create("plan",
-							new IngredientRequest(item.foodId(), item.amount(), item.portion()),
-							available.foods().get(item.foodId()), currentFoods.contains(item.foodId()), where);
-					items.add(new PlanItem(meal, amount, null, null));
-				} else {
-					items.add(new PlanItem(meal, null,
-							recipe(item.recipeId(), available, currentRecipes), item.servings()));
-				}
-			}
-		}
-		return items;
-	}
-
-	private static void checkFoodOrRecipe(PlanItemRequest item, Map<String, Object> where) {
-		boolean food = item.foodId() != null && item.recipeId() == null && item.servings() == null;
-		boolean recipe = item.recipeId() != null && item.servings() != null && item.foodId() == null
-				&& item.amount() == null && item.portion() == null;
-		if (!food && !recipe) {
-			throw new BusinessRuleException("plan.foodOrRecipe",
-					"Each item is a food with its amount or portion, or a recipe with its servings", where);
-		}
-	}
-
-	private static Recipe recipe(Long id, Available available, Set<Long> currentRecipes) {
-		Recipe recipe = available.recipes().get(id);
-		if (recipe == null) {
-			throw new BusinessRuleException("recipe.unknown", "The recipe doesn't exist", Map.of("recipeId", id));
-		}
-		if (!recipe.isActive() && !currentRecipes.contains(id)) {
-			throw new BusinessRuleException("plan.recipeHidden", "A hidden recipe can't be added",
-					Map.of("recipeId", id, "recipeName", recipe.getName()));
-		}
-		return recipe;
-	}
-
-	/** The user's foods and recipes with those ids, and the foods of the recipes: always two queries. */
-	private Available load(Set<Long> foodIds, Set<Long> recipeIds) {
-		List<Recipe> recipes = recipeRepository.findByUserIdAndIdIn(currentUser.id(), recipeIds);
-		Set<Long> allFoodIds = new HashSet<>(foodIds);
-		recipes.forEach(recipe -> recipe.getIngredients().forEach(ingredient -> allFoodIds.add(ingredient.food().getId())));
-		return new Available(
-				foodRepository.findByUserIdAndIdIn(currentUser.id(), allFoodIds).stream()
-						.collect(Collectors.toMap(Food::getId, Function.identity())),
-				recipes.stream().collect(Collectors.toMap(Recipe::getId, Function.identity())));
-	}
-
-	private static Set<Long> foodIds(Collection<PlanDay> days) {
-		return days.stream().flatMap(day -> day.getItems().stream()).filter(item -> item.foodAmount() != null)
-				.map(item -> item.foodAmount().food().getId()).collect(Collectors.toSet());
-	}
-
-	private static Set<Long> recipeIds(Collection<PlanDay> days) {
-		return days.stream().flatMap(day -> day.getItems().stream()).filter(item -> item.recipe() != null)
-				.map(item -> item.recipe().getId()).collect(Collectors.toSet());
-	}
-
-	/** @param planDay {@code null} when it was never saved */
-	private PlanDayResponse toResponse(DayOfWeek day, PlanDay planDay, List<Meal> meals) {
+	/**
+	 * @param planDay {@code null} when it was never saved
+	 * @param kilos   {@code null} when the user has no weight
+	 */
+	private PlanDayResponse toResponse(DayOfWeek day, PlanDay planDay, List<Meal> meals, BigDecimal kilos) {
 		List<PlanItem> items = planDay == null ? List.of() : planDay.getItems();
+		List<PlanExercise> exercises = planDay == null ? List.of() : planDay.getExercises();
 		return new PlanDayResponse(day, meals.stream().map(meal -> toResponse(meal, items)).toList(), total(items),
+				exercises.stream().map(exercise -> toResponse(exercise, kilos)).toList(), kcal(exercises, kilos),
 				planDay == null ? null : planDay.getVersion());
 	}
 
@@ -200,6 +178,19 @@ public class PlanService {
 		return new PlanDayResponse.PlanMeal(meal.getId(), meal.getName(), items.stream().map(
 				item -> planMapper.toResponse(item, NutrientCalculator.rounded(NutrientCalculator.of(item)))).toList(),
 				total(items));
+	}
+
+	private static PlanDayResponse.DayExercise toResponse(PlanExercise exercise, BigDecimal kilos) {
+		return new PlanDayResponse.DayExercise(exercise.exercise(), exercise.level(), exercise.minutes(),
+				kcal(List.of(exercise), kilos));
+	}
+
+	/** Rounded at the end. {@code null} without a weight. */
+	private static Integer kcal(List<PlanExercise> exercises, BigDecimal kilos) {
+		return kilos == null ? null : CalorieCalculator.rounded(exercises.stream()
+				.map(exercise -> CalorieCalculator.exercise(
+						ExerciseService.level(exercise.exercise(), exercise.level()).met(), kilos, exercise.minutes()))
+				.reduce(BigDecimal.ZERO, BigDecimal::add));
 	}
 
 	private static Nutrients total(List<PlanItem> items) {
