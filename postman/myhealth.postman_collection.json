@@ -80,6 +80,14 @@
     {
       "key": "weightId",
       "value": "1"
+    },
+    {
+      "key": "skinfoldId",
+      "value": "1"
+    },
+    {
+      "key": "tapeMeasureId",
+      "value": "1"
     }
   ],
   "item": [
@@ -113,7 +121,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"LIGHT_MOVEMENT\",\n  \"machines\": [\n    \"INBODY\"\n  ]\n}"
+              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"LIGHT_MOVEMENT\",\n  \"machines\": [\n    \"INBODY\"\n  ],\n  \"skinfoldMethods\": [\n    \"JACKSON_POLLOCK_3\"\n  ],\n  \"tapeMeasures\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/profile",
@@ -138,7 +146,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"ON_YOUR_FEET\",\n  \"machines\": [\n    \"INBODY\"\n  ],\n  \"version\": 0\n}"
+              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"ON_YOUR_FEET\",\n  \"machines\": [\n    \"INBODY\"\n  ],\n  \"skinfoldMethods\": [\n    \"JACKSON_POLLOCK_3\"\n  ],\n  \"tapeMeasures\": true,\n  \"version\": 0\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/profile",
@@ -333,6 +341,291 @@
               "path": [
                 "weights",
                 "{{weightId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Skinfolds",
+      "item": [
+        {
+          "name": "List skinfold methods",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/skinfold-methods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "skinfold-methods"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List skinfolds",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/skinfolds?from=2026-01-01&to=2026-01-31&page=0&size=20&sort=date,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "skinfolds"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-01-01",
+                  "description": "Optional: first day, included",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-01-31",
+                  "description": "Optional: last day, included",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "From 0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "description": "Default 20, max 100",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "date,desc",
+                  "description": "Default date,desc",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get skinfold session",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/skinfolds/{{skinfoldId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "skinfolds",
+                "{{skinfoldId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create skinfold session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-05\",\n  \"folds\": {\n    \"chestMm\": 20,\n    \"abdomenMm\": 20,\n    \"thighMm\": 20\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/skinfolds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "skinfolds"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update skinfold session",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-05\",\n  \"folds\": {\n    \"chestMm\": 19.5,\n    \"abdomenMm\": 20,\n    \"thighMm\": 20\n  },\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/skinfolds/{{skinfoldId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "skinfolds",
+                "{{skinfoldId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete skinfold session",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/skinfolds/{{skinfoldId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "skinfolds",
+                "{{skinfoldId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tape measures",
+      "item": [
+        {
+          "name": "List tape measures",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tape-measures?from=2026-01-01&to=2026-01-31&page=0&size=20&sort=date,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tape-measures"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-01-01",
+                  "description": "Optional: first day, included",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-01-31",
+                  "description": "Optional: last day, included",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "From 0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "description": "Default 20, max 100",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "date,desc",
+                  "description": "Default date,desc",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get tape measures",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tape-measures/{{tapeMeasureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tape-measures",
+                "{{tapeMeasureId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create tape measures",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-05\",\n  \"measures\": {\n    \"waistCm\": 85.5,\n    \"hipsCm\": 98\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tape-measures",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tape-measures"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update tape measures",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-05\",\n  \"measures\": {\n    \"waistCm\": 85,\n    \"hipsCm\": 98\n  },\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tape-measures/{{tapeMeasureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tape-measures",
+                "{{tapeMeasureId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete tape measures",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/tape-measures/{{tapeMeasureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tape-measures",
+                "{{tapeMeasureId}}"
               ]
             }
           }

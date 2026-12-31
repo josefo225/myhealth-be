@@ -1,0 +1,43 @@
+package com.shk.myhealth.repository;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
+import com.shk.myhealth.entity.TapeMeasure;
+
+public interface TapeMeasureRepository extends JpaRepository<TapeMeasure, Long>, JpaSpecificationExecutor<TapeMeasure> {
+
+	Optional<TapeMeasure> findByIdAndUserId(Long id, UUID userId);
+
+	boolean existsByUserIdAndDate(UUID userId, LocalDate date);
+
+	boolean existsByUserIdAndDateAndIdNot(UUID userId, LocalDate date, Long id);
+
+	/**
+	 * The user's tape measures, with optional filters. A Specification (instead of a JPQL
+	 * {@code @Query}) keeps unknown sort properties a 400.
+	 *
+	 * @param from first day, included; {@code null} = no limit
+	 * @param to   last day, included; {@code null} = no limit
+	 */
+	default Page<TapeMeasure> search(UUID userId, LocalDate from, LocalDate to, Pageable pageable) {
+		List<Specification<TapeMeasure>> filters = new ArrayList<>();
+		filters.add((root, query, cb) -> cb.equal(root.get("userId"), userId));
+		if (from != null) {
+			filters.add((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("date"), from));
+		}
+		if (to != null) {
+			filters.add((root, query, cb) -> cb.lessThanOrEqualTo(root.get("date"), to));
+		}
+		return findAll(Specification.allOf(filters), pageable);
+	}
+}

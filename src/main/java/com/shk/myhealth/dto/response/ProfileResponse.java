@@ -7,6 +7,7 @@ import java.util.Set;
 import com.shk.myhealth.entity.ActivityLevel;
 import com.shk.myhealth.entity.Machine;
 import com.shk.myhealth.entity.Sex;
+import com.shk.myhealth.entity.SkinfoldMethod;
 
 /** The current user's profile. It has no id: each user has only one. */
 public record ProfileResponse(
@@ -15,5 +16,7 @@ public record ProfileResponse(
 		Sex sex,
 		ActivityLevel activityLevel,
 		Set<Machine> machines,
+		Set<SkinfoldMethod> skinfoldMethods,
+		boolean tapeMeasures,
 		long version) {
 }

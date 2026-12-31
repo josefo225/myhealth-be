@@ -57,6 +57,13 @@ RFC 9457 Problem Details. The backend writes only English: **translate by `code`
 | `weight.dateTooOld` | 422 | `date`, `min` | The date is before 1900-01-01: probably a typing mistake |
 | `weight.fatMissing` | 422 | — | `composition` needs `fatKilos` or `fatPercent` |
 | `weight.partTooHeavy` | 422 | `field`, `max` | That part of `composition` weighs more than the whole body: probably a typing mistake |
+| `skinfold.notFound`, `tapeMeasure.notFound` | 404 | `id` | It doesn't exist or belongs to another user |
+| `skinfold.dateTaken`, `tapeMeasure.dateTaken` | 422 | `date` | There is already one on that day: offer to edit it |
+| `skinfold.futureDate`, `tapeMeasure.futureDate` | 422 | `date` | The date is in the future |
+| `skinfold.dateTooOld`, `tapeMeasure.dateTooOld` | 422 | `date`, `min` | The date is before 1900-01-01: probably a typing mistake |
+| `skinfold.profileMissing` | 422 | — | Create the profile first |
+| `skinfold.foldsMissing` | 422 | — | No method has all its folds for the user's sex |
+| `tapeMeasure.empty` | 422 | — | Send at least one measure |
 | `goal.notFound` | 404 | `id` | The user has no goal yet |
 | `goal.profileMissing` | 422 | — | Create the profile first |
 | `goal.weightMissing` | 422 | — | Record a weight first |
@@ -88,7 +95,7 @@ Each user has at most one, so its address has no id. After the first login, `GET
 
 ```json
 { "heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT",
-  "machines": ["INBODY"], "version": 0 }
+  "machines": ["INBODY"], "skinfoldMethods": ["JACKSON_POLLOCK_3"], "tapeMeasures": true, "version": 0 }
 ```
 
 - `heightCm`: from 100 to 250, with up to 1 decimal. The user must be 18 or older.
@@ -97,6 +104,9 @@ Each user has at most one, so its address has no id. After the first login, `GET
   recorded apart, and counting it here would count it twice.
 - `machines`: the machines the user has (see *Machines*). Required, and it can be empty: then ask only for the
   weight. Removing one only hides it from the form; its history stays.
+- `skinfoldMethods` (see *Skinfolds*; it can be empty) and `tapeMeasures` (`true` or `false`) say what else to
+  ask for. **Both are required** when creating and updating: without them the answer is a `400`. Like the
+  machines, turning one off only hides its form.
 
 | `activityLevel` | Example |
 |---|---|
@@ -170,6 +180,75 @@ the form from it, and translate each `name`:
 - The order of this list never changes, but the order of `machines` in the profile can: show the user's machines
   in the order of this list.
 - The list is the same for every user and only changes with a new version of the backend.
+
+## Skinfolds
+
+A session of skinfolds measured with a caliper: at most one per day, with the same rules for the date as the
+weight. It doesn't need a weight, but it needs the profile.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /skinfold-methods` | The methods and the folds each one needs, by sex |
+| `GET /skinfolds` | Newest first. Optional `from` and `to` (dates, both included) |
+| `GET /skinfolds/{id}` | One session |
+| `POST /skinfolds` | Creates it (201): `date` and `folds` |
+| `PUT /skinfolds/{id}` | Changes everything, with `version`. A fold that isn't sent is removed |
+| `DELETE /skinfolds/{id}` | Really deletes it (204): ask the user to confirm |
+
+```json
+[ { "method": "JACKSON_POLLOCK_3", "maleFolds": ["chestMm", "abdomenMm", "thighMm"],
+    "femaleFolds": ["tricepsMm", "suprailiacMm", "thighMm"] } ]
+```
+
+```json
+{ "id": 1, "date": "2026-01-05",
+  "folds": { "chestMm": 20.0, "axillaMm": null, "tricepsMm": null, "subscapularMm": null, "abdomenMm": 20.0,
+             "suprailiacMm": null, "thighMm": 20.0 },
+  "results": [ { "method": "JACKSON_POLLOCK_3", "fatPercent": 17.9, "leanPercent": 82.1, "fatKilos": 14.4,
+                 "leanKilos": 66.1, "outsideStudyAge": false, "outsideFormula": false } ],
+  "weightKilos": 80.50, "weightDate": "2026-01-02", "version": 0 }
+```
+
+- **The form:** the folds of the profile's methods for the user's sex, without repeating them. With the 7 folds
+  the answer has both methods.
+- Folds: from 1 to 100 mm, with up to 1 decimal. An error's field is, for example, `folds.chestMm`.
+- `results` has one element for each method with all its folds, also a method that isn't in the profile. It is
+  empty after correcting the sex if the folds aren't the right ones: ask for the missing ones.
+- `weightKilos` and `weightDate` are the last weight up to that day. Show the date, so the user notices an old
+  one. Without a weight they are `null`, and so are `fatKilos` and `leanKilos`.
+- `outsideStudyAge`: say that the result is less reliable, because the studies had nobody of that age (men from
+  18 to 61, women from 18 to 55).
+- `outsideFormula`: the folds are too thick or too thin for the formula, so the four numbers are `null`. Say that
+  this method can't give a result.
+- "Lean" is everything that isn't fat, not only muscle.
+- Nothing calculated is saved: correcting the profile or a weight also changes past results.
+- **History:** one line per method, never joined with the other method or with the machines: they give different
+  numbers, so a jump wouldn't be a real change.
+
+## Tape measures
+
+At most one record per day, with the same rules for the date as the weight.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /tape-measures` | Newest first. Optional `from` and `to` (dates, both included) |
+| `GET /tape-measures/{id}` | One record |
+| `POST /tape-measures` | Creates it (201): `date` and `measures` |
+| `PUT /tape-measures/{id}` | Changes everything, with `version`. A measure that isn't sent is removed |
+| `DELETE /tape-measures/{id}` | Really deletes it (204): ask the user to confirm |
+
+```json
+{ "id": 1, "date": "2026-01-05",
+  "measures": { "neckCm": 38.0, "shouldersCm": null, "chestCm": null, "waistCm": 85.5, "hipsCm": 98.0,
+                "leftArmCm": 32.0, "rightArmCm": 32.5, "leftForearmCm": null, "rightForearmCm": null,
+                "leftThighCm": null, "rightThighCm": null, "leftCalfCm": null, "rightCalfCm": null },
+  "waistHipRatio": 0.87, "version": 0 }
+```
+
+- Measures: from 10 to 300 cm, with up to 1 decimal. At least one is required. An error's field is, for example,
+  `measures.waistCm`.
+- The arms are measured relaxed: say it in the form.
+- `waistHipRatio`: `null` without the waist or the hips. Show only the number, never a category.
 
 ## Goals
 

@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.shk.myhealth.config.CurrentUser;
-import com.shk.myhealth.config.Limits;
 import com.shk.myhealth.dto.request.BodyCompositionRequest;
 import com.shk.myhealth.dto.request.WeightCreateRequest;
 import com.shk.myhealth.dto.request.WeightUpdateRequest;
@@ -64,9 +63,9 @@ public class WeightService {
 
 	@Transactional
 	public WeightResponse create(WeightCreateRequest request) {
-		checkDate(request.date());
+		DateRules.check("weight", request.date());
 		if (weightRepository.existsByUserIdAndDate(currentUser.id(), request.date())) {
-			throw dateTaken(request.date());
+			throw DateRules.taken("weight", request.date());
 		}
 		Weight weight = weightMapper.toEntity(request);
 		weight.setUserId(currentUser.id());
@@ -83,9 +82,9 @@ public class WeightService {
 		if (weight.getVersion() != request.version()) {
 			throw new ObjectOptimisticLockingFailureException(Weight.class, id);
 		}
-		checkDate(request.date());
+		DateRules.check("weight", request.date());
 		if (weightRepository.existsByUserIdAndDateAndIdNot(currentUser.id(), request.date(), id)) {
-			throw dateTaken(request.date());
+			throw DateRules.taken("weight", request.date());
 		}
 		weightMapper.update(request, weight);
 		weight.setComposition(composition(request.composition(), request.kilos()));
@@ -137,22 +136,5 @@ public class WeightService {
 			}
 		});
 		return body;
-	}
-
-	private static void checkDate(LocalDate date) {
-		if (date.isBefore(Limits.OLDEST_DATE)) {
-			throw new BusinessRuleException("weight.dateTooOld",
-					"The date can't be before " + Limits.OLDEST_DATE + ": " + date,
-					Map.of("date", date, "min", Limits.OLDEST_DATE));
-		}
-		if (date.isAfter(LocalDate.now(Limits.EARLIEST_ZONE))) {
-			throw new BusinessRuleException("weight.futureDate", "The date is in the future: " + date,
-					Map.of("date", date));
-		}
-	}
-
-	private static BusinessRuleException dateTaken(LocalDate date) {
-		return new BusinessRuleException("weight.dateTaken", "There is already a weight on " + date,
-				Map.of("date", date));
 	}
 }

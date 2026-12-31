@@ -42,7 +42,7 @@ class ProfileServiceTest {
 	private static final UUID USER_ID = UUID.randomUUID();
 	private static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
 	private static final ProfileResponse RESPONSE = new ProfileResponse(new BigDecimal("175.0"),
-			LocalDate.of(1990, 5, 20), Sex.MALE, ActivityLevel.LIGHT_MOVEMENT, Set.of(), 1);
+			LocalDate.of(1990, 5, 20), Sex.MALE, ActivityLevel.LIGHT_MOVEMENT, Set.of(), Set.of(), false, 1);
 
 	@Mock
 	private ProfileRepository repository;
@@ -148,11 +148,11 @@ class ProfileServiceTest {
 
 	private static ProfileCreateRequest createRequest(LocalDate birthDate) {
 		return new ProfileCreateRequest(new BigDecimal("175"), birthDate, Sex.MALE, ActivityLevel.LIGHT_MOVEMENT,
-				Set.of());
+				Set.of(), Set.of(), false);
 	}
 
 	private static ProfileUpdateRequest updateRequest(LocalDate birthDate, long version) {
 		return new ProfileUpdateRequest(new BigDecimal("175"), birthDate, Sex.MALE, ActivityLevel.LIGHT_MOVEMENT,
-				Set.of(), version);
+				Set.of(), Set.of(), false, version);
 	}
 }

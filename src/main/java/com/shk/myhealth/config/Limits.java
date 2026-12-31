@@ -31,6 +31,17 @@ public final class Limits {
 	public static final String MIN_WAIST_HIP_RATIO = "0.5";
 	public static final String MAX_WAIST_HIP_RATIO = "2";
 
+	/** Skinfolds and tape measures: they only catch typing mistakes. */
+	public static final String MIN_FOLD_MM = "1";
+	public static final String MAX_FOLD_MM = "100";
+	public static final String MIN_TAPE_CM = "10";
+	public static final String MAX_TAPE_CM = "300";
+
+	/** The ages of the people in Jackson and Pollock's studies: outside them, the result is less reliable. */
+	public static final int MIN_STUDY_AGE = 18;
+	public static final int MAX_STUDY_AGE_MALE = 61;
+	public static final int MAX_STUDY_AGE_FEMALE = 55;
+
 	/** Only catches typing mistakes (e.g. the year 0206). */
 	public static final LocalDate OLDEST_DATE = LocalDate.of(1900, 1, 1);
 
