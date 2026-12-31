@@ -3,11 +3,15 @@ package com.shk.myhealth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.shk.myhealth.entity.Food;
+import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.Nutrients;
+import com.shk.myhealth.entity.PlanItem;
+import com.shk.myhealth.entity.Recipe;
 
 class NutrientCalculatorTest {
 
@@ -32,6 +36,19 @@ class NutrientCalculatorTest {
 	void divideGivesOnePart() {
 		assertThat(NutrientCalculator.rounded(NutrientCalculator.divide(nutrients("100", "10", "1", "0"), 3)))
 				.isEqualTo(nutrients("33.3", "3.3", "0.3", "0.0"));
+	}
+
+	@Test
+	void theServingsOfARecipe() {
+		Recipe recipe = new Recipe();
+		recipe.setServings(3);
+		recipe.setIngredients(List.of(new FoodAmount(food("100", "100", "10", "1", "0"), new BigDecimal("50"), null),
+				new FoodAmount(food("100", "200", "0", "0", "0"), new BigDecimal("50"), null)));
+
+		assertThat(NutrientCalculator.total(recipe).kcal()).isEqualByComparingTo("150");
+		// Half of one third of 150
+		assertThat(NutrientCalculator.of(new PlanItem(null, null, recipe, new BigDecimal("0.5"))).kcal())
+				.isEqualByComparingTo("25");
 	}
 
 	private static Food food(String amount, String kcal, String protein, String carbs, String fat) {

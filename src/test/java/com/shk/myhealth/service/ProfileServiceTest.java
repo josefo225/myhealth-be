@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -19,6 +20,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,11 +32,13 @@ import com.shk.myhealth.dto.request.ProfileCreateRequest;
 import com.shk.myhealth.dto.request.ProfileUpdateRequest;
 import com.shk.myhealth.dto.response.ProfileResponse;
 import com.shk.myhealth.entity.ActivityLevel;
+import com.shk.myhealth.entity.Meal;
 import com.shk.myhealth.entity.Profile;
 import com.shk.myhealth.entity.Sex;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.ProfileMapper;
+import com.shk.myhealth.repository.MealRepository;
 import com.shk.myhealth.repository.ProfileRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,6 +51,10 @@ class ProfileServiceTest {
 
 	@Mock
 	private ProfileRepository repository;
+	@Mock
+	private MealRepository mealRepository;
+	@Captor
+	private ArgumentCaptor<List<Meal>> meals;
 	@Mock
 	private ProfileMapper mapper;
 	@Mock
@@ -84,6 +93,10 @@ class ProfileServiceTest {
 		when(mapper.toResponse(profile)).thenReturn(RESPONSE);
 
 		assertThat(service.create(request)).isEqualTo(RESPONSE);
+		verify(mealRepository).saveAll(meals.capture());
+		assertThat(meals.getValue()).extracting(Meal::getName).containsExactly("BREAKFAST", "LUNCH", "DINNER", "SNACK");
+		assertThat(meals.getValue()).extracting(Meal::getPosition).containsExactly(0, 1, 2, 3);
+		assertThat(meals.getValue()).extracting(Meal::getUserId).containsOnly(USER_ID);
 		assertThat(profile.getUserId()).isEqualTo(USER_ID);
 	}
 

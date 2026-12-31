@@ -39,12 +39,12 @@ import com.shk.myhealth.dto.request.RecipeUpdateRequest;
 import com.shk.myhealth.dto.response.RecipeResponse;
 import com.shk.myhealth.dto.response.RecipeSummaryResponse;
 import com.shk.myhealth.entity.Food;
+import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.FoodUnit;
 import com.shk.myhealth.entity.IngredientPortion;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.Portion;
 import com.shk.myhealth.entity.Recipe;
-import com.shk.myhealth.entity.RecipeIngredient;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.RecipeMapper;
@@ -162,7 +162,7 @@ class RecipeServiceTest {
 	@Test
 	void aChangedPortionOnlyCountsWhenTheRecipeIsSaved() {
 		Recipe toast = found(toast());
-		toast.setIngredients(new ArrayList<>(List.of(new RecipeIngredient(bread, new BigDecimal("60"),
+		toast.setIngredients(new ArrayList<>(List.of(new FoodAmount(bread, new BigDecimal("60"),
 				new IngredientPortion("1 slice", BigDecimal.TWO)))));
 		bread.setPortions(List.of(new Portion("1 slice", new BigDecimal("40"))));
 
@@ -233,7 +233,7 @@ class RecipeServiceTest {
 		recipe.setId(1L);
 		recipe.setName("Toast");
 		recipe.setServings(2);
-		recipe.setIngredients(new ArrayList<>(List.of(new RecipeIngredient(bread, new BigDecimal("60"), null))));
+		recipe.setIngredients(new ArrayList<>(List.of(new FoodAmount(bread, new BigDecimal("60"), null))));
 		recipe.setVersion(2);
 		return recipe;
 	}

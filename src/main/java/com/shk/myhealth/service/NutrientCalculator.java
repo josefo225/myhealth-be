@@ -6,7 +6,10 @@ import java.math.RoundingMode;
 import java.util.function.UnaryOperator;
 
 import com.shk.myhealth.entity.Food;
+import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.Nutrients;
+import com.shk.myhealth.entity.PlanItem;
+import com.shk.myhealth.entity.Recipe;
 
 /** The values of an amount of food. Nothing is rounded until {@link #rounded}, for the response. */
 final class NutrientCalculator {
@@ -20,6 +23,20 @@ final class NutrientCalculator {
 	static Nutrients of(Food food, BigDecimal amount) {
 		return each(food.getNutrients(),
 				value -> value.multiply(amount).divide(food.getAmount(), MathContext.DECIMAL128));
+	}
+
+	static Nutrients of(FoodAmount foodAmount) {
+		return of(foodAmount.food(), foodAmount.amount());
+	}
+
+	/** The whole recipe. */
+	static Nutrients total(Recipe recipe) {
+		return recipe.getIngredients().stream().map(NutrientCalculator::of).reduce(ZERO, NutrientCalculator::add);
+	}
+
+	static Nutrients of(PlanItem item) {
+		return item.recipe() == null ? of(item.foodAmount()) : each(total(item.recipe()), value -> value
+				.multiply(item.servings()).divide(BigDecimal.valueOf(item.recipe().getServings()), MathContext.DECIMAL128));
 	}
 
 	static Nutrients add(Nutrients a, Nutrients b) {

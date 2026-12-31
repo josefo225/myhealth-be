@@ -1,6 +1,5 @@
 package com.shk.myhealth.service;
 
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,11 +23,9 @@ import com.shk.myhealth.dto.request.RecipeUpdateRequest;
 import com.shk.myhealth.dto.response.RecipeResponse;
 import com.shk.myhealth.dto.response.RecipeSummaryResponse;
 import com.shk.myhealth.entity.Food;
-import com.shk.myhealth.entity.IngredientPortion;
+import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.Nutrients;
-import com.shk.myhealth.entity.Portion;
 import com.shk.myhealth.entity.Recipe;
-import com.shk.myhealth.entity.RecipeIngredient;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.RecipeMapper;
@@ -65,7 +62,7 @@ public class RecipeService {
 	public Page<RecipeSummaryResponse> list(boolean active, String name, Pageable pageable) {
 		String search = name == null || name.isBlank() ? null : name.strip();
 		return recipeRepository.search(currentUser.id(), active, search, pageable)
-				.map(recipe -> recipeMapper.toSummary(recipe, perServing(recipe, total(recipe))));
+				.map(recipe -> recipeMapper.toSummary(recipe, perServing(recipe, NutrientCalculator.total(recipe))));
 	}
 
 	public RecipeResponse get(Long id) {
@@ -90,7 +87,7 @@ public class RecipeService {
 		checkNameFree(request.name(), id);
 		Set<Long> currentFoods = recipe.getIngredients().stream().map(ingredient -> ingredient.food().getId())
 				.collect(Collectors.toSet());
-		List<RecipeIngredient> ingredients = ingredients(request.ingredients(), currentFoods);
+		List<FoodAmount> ingredients = ingredients(request.ingredients(), currentFoods);
 		recipeMapper.update(request, recipe);
 		recipe.getIngredients().clear();
 		recipe.getIngredients().addAll(ingredients);
@@ -131,57 +128,25 @@ public class RecipeService {
 	}
 
 	/** @param currentFoods the foods the recipe already has: they can stay, also hidden */
-	private List<RecipeIngredient> ingredients(List<IngredientRequest> requests, Set<Long> currentFoods) {
+	private List<FoodAmount> ingredients(List<IngredientRequest> requests, Set<Long> currentFoods) {
 		Set<Long> foodIds = requests.stream().map(IngredientRequest::foodId).collect(Collectors.toSet());
 		Map<Long, Food> foods = foodRepository.findByUserIdAndIdIn(currentUser.id(), foodIds).stream()
 				.collect(Collectors.toMap(Food::getId, Function.identity()));
-		List<RecipeIngredient> ingredients = new ArrayList<>();
+		List<FoodAmount> ingredients = new ArrayList<>();
 		for (IngredientRequest request : requests) {
-			if ((request.amount() == null) == (request.portion() == null)) {
-				throw new BusinessRuleException("recipe.amountOrPortion",
-						"Each ingredient needs an amount or a portion, and not both", Map.of("position", ingredients.size()));
-			}
-			Food food = foods.get(request.foodId());
-			if (food == null) {
-				throw new BusinessRuleException("food.unknown", "The food doesn't exist",
-						Map.of("foodId", request.foodId()));
-			}
-			if (!food.isActive() && !currentFoods.contains(food.getId())) {
-				throw new BusinessRuleException("recipe.foodHidden", "A hidden food can't be added to a recipe",
-						Map.of("foodId", food.getId(), "foodName", food.getName()));
-			}
-			ingredients.add(request.portion() == null ? new RecipeIngredient(food, request.amount(), null)
-					: withPortion(food, request.portion()));
+			ingredients.add(FoodAmounts.create("recipe", request, foods.get(request.foodId()),
+					currentFoods.contains(request.foodId()), Map.of("position", ingredients.size())));
 		}
 		return ingredients;
-	}
-
-	/** The amount comes from the food's portion as it is now. */
-	private static RecipeIngredient withPortion(Food food, IngredientPortion chosen) {
-		Portion portion = food.getPortions().stream().filter(option -> option.name().equalsIgnoreCase(chosen.name()))
-				.findFirst().orElseThrow(() -> new BusinessRuleException("recipe.portionUnknown",
-						"The food doesn't have that portion",
-						Map.of("foodId", food.getId(), "foodName", food.getName(), "portion", chosen.name())));
-		return new RecipeIngredient(food, portion.amount().multiply(chosen.quantity()),
-				new IngredientPortion(portion.name(), chosen.quantity()));
 	}
 
 	private RecipeResponse toResponse(Recipe recipe) {
 		List<RecipeResponse.Ingredient> ingredients = recipe.getIngredients().stream()
 				.map(ingredient -> recipeMapper.toResponse(ingredient,
-						ingredient.amount().setScale(2, RoundingMode.HALF_UP), NutrientCalculator.rounded(values(ingredient))))
+						ingredient.roundedAmount(), NutrientCalculator.rounded(NutrientCalculator.of(ingredient))))
 				.toList();
-		Nutrients total = total(recipe);
+		Nutrients total = NutrientCalculator.total(recipe);
 		return recipeMapper.toResponse(recipe, ingredients, NutrientCalculator.rounded(total), perServing(recipe, total));
-	}
-
-	private static Nutrients values(RecipeIngredient ingredient) {
-		return NutrientCalculator.of(ingredient.food(), ingredient.amount());
-	}
-
-	private static Nutrients total(Recipe recipe) {
-		return recipe.getIngredients().stream().map(RecipeService::values)
-				.reduce(NutrientCalculator.ZERO, NutrientCalculator::add);
 	}
 
 	/** @param total not rounded */

@@ -169,6 +169,18 @@ curl -H "Authorization: Bearer $TOKEN" -X PATCH http://localhost:8083/api/v1/rec
   -H "Content-Type: application/json" -d '{"active": false, "version": 1}'
 ```
 
+## Weekly plan
+
+```bash
+# Get the complete week
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/plan
+
+# Save a complete day (the version you loaded; null if the day was never saved)
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/plan/MONDAY \
+  -H "Content-Type: application/json" \
+  -d '{"meals": [{"mealId": 1, "items": [{"foodId": 1, "amount": 60}, {"recipeId": 1, "servings": 0.5}]}], "version": null}'
+```
+
 ## Exercises
 
 ```bash

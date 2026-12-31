@@ -62,6 +62,11 @@ public final class Limits {
 	public static final String MIN_PORTION_QUANTITY = "0.1";
 	public static final String MAX_PORTION_QUANTITY = "100";
 
+	/** The weekly plan: foods and recipes in a meal, and servings of a recipe. */
+	public static final int MAX_MEAL_ITEMS = 30;
+	public static final String MIN_PLAN_SERVINGS = "0.1";
+	public static final String MAX_PLAN_SERVINGS = "100";
+
 	/** The ages of the Compendium of Physical Activities: outside them the calories are less reliable. */
 	public static final int MIN_COMPENDIUM_AGE = 19;
 	public static final int MAX_COMPENDIUM_AGE = 59;

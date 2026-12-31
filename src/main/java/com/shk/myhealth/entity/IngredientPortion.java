@@ -14,7 +14,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * How many portions of its food an ingredient has, e.g. 2 x "1 slice". The API sends and returns the same values.
+ * How many portions of its food an ingredient or an item of the plan has, e.g. 2 x "1 slice".
+ * The API sends and returns the same values.
  *
  * @param name the name of one of the food's portions
  */

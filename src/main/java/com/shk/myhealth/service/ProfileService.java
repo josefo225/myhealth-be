@@ -3,6 +3,8 @@ package com.shk.myhealth.service;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -17,10 +19,12 @@ import com.shk.myhealth.config.Limits;
 import com.shk.myhealth.dto.request.ProfileCreateRequest;
 import com.shk.myhealth.dto.request.ProfileUpdateRequest;
 import com.shk.myhealth.dto.response.ProfileResponse;
+import com.shk.myhealth.entity.Meal;
 import com.shk.myhealth.entity.Profile;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.ProfileMapper;
+import com.shk.myhealth.repository.MealRepository;
 import com.shk.myhealth.repository.ProfileRepository;
 
 /** The current user's profile: at most one. */
@@ -31,11 +35,14 @@ public class ProfileService {
 	private static final Logger log = LoggerFactory.getLogger(ProfileService.class);
 
 	private final ProfileRepository profileRepository;
+	private final MealRepository mealRepository;
 	private final ProfileMapper profileMapper;
 	private final CurrentUser currentUser;
 
-	public ProfileService(ProfileRepository profileRepository, ProfileMapper profileMapper, CurrentUser currentUser) {
+	public ProfileService(ProfileRepository profileRepository, MealRepository mealRepository,
+			ProfileMapper profileMapper, CurrentUser currentUser) {
 		this.profileRepository = profileRepository;
+		this.mealRepository = mealRepository;
 		this.profileMapper = profileMapper;
 		this.currentUser = currentUser;
 	}
@@ -53,6 +60,7 @@ public class ProfileService {
 		Profile profile = profileMapper.toEntity(request);
 		profile.setUserId(currentUser.id());
 		Profile saved = profileRepository.save(profile);
+		createMeals();
 		log.info("Profile created: id={}", saved.getId());
 		return profileMapper.toResponse(saved);
 	}
@@ -70,6 +78,19 @@ public class ProfileService {
 		ProfileResponse response = profileMapper.toResponse(profileRepository.saveAndFlush(profile));
 		log.info("Profile updated: id={}", profile.getId());
 		return response;
+	}
+
+	/** The weekly plan needs them. */
+	private void createMeals() {
+		List<Meal> meals = new ArrayList<>();
+		for (String name : Meal.DEFAULT_NAMES) {
+			Meal meal = new Meal();
+			meal.setUserId(currentUser.id());
+			meal.setName(name);
+			meal.setPosition(meals.size());
+			meals.add(meal);
+		}
+		mealRepository.saveAll(meals);
 	}
 
 	private Profile find() {

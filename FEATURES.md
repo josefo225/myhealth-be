@@ -53,6 +53,8 @@ week, together with the weight, if the diet needs a change.
 - [ ] **Weekly plan:** one plan that repeats every week, from Monday to Sunday: the meals (foods, recipes
       and portions) and the exercises of each day. Four meals, saved as data for each user: breakfast,
       lunch, dinner and snack.
+      - Done: the meals of each day, with their calories and nutrients.
+      - Missing: the exercises of each day, the target of the goal, and copying a day to others.
 - [ ] **Daily record:** a day copies the plan the first time it is opened. The user confirms, changes the
       portion or the minutes, skips, or adds something not planned. Only what is confirmed counts. The
       active calories of a watch can be typed for each day, the same day or later, and replace the
