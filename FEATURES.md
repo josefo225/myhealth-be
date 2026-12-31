@@ -39,7 +39,7 @@ week, together with the weight, if the diet needs a change.
       the past, and the age is the one on that day. Fat and lean mass are shown in kilos and percent, with
       the last weight up to that day. A user outside the ages of the studies gets the result marked as less
       reliable. The tape has 13 measures.
-- [ ] **Foods:** search in the USDA's FoodData Central (all its collections except *Branded*) and save the
+- [x] **Foods:** search in the USDA's FoodData Central (all its collections except *Branded*) and save the
       chosen food in the app, with its calories, protein, carbohydrates and fat. The user can also add
       their own foods, typing the label's amount and values as printed, and rename any. Each food is
       measured per 100 g or 100 ml and has its own named portions ("1 slice = 30 g"). The USDA key is a

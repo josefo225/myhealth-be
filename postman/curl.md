@@ -110,6 +110,41 @@ curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/tape-
 curl -H "Authorization: Bearer $TOKEN" -X DELETE http://localhost:8083/api/v1/tape-measures/1
 ```
 
+## Foods
+
+```bash
+# List foods by name (all optional: name, active=false for the hidden ones, page, size, sort)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/foods?name=bread&active=true&page=0&size=20&sort=name"
+
+# Get a food
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/foods/1
+
+# Create a food with the values of its label (unit: G, ML)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/foods \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Bread", "unit": "G", "amount": 30, "nutrients": {"kcal": 120, "proteinGrams": 3, "carbsGrams": 20.5, "fatGrams": 2.5}, "portions": [{"name": "1 slice", "amount": 30}]}'
+
+# Update a food (all the fields and the version you loaded; in a USDA food, only the name and the portions can change)
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/foods/1 \
+  -H "Content-Type: application/json" \
+  -d '{"name": "White bread", "unit": "G", "amount": 30, "nutrients": {"kcal": 120, "proteinGrams": 3, "carbsGrams": 20.5, "fatGrams": 2.5}, "portions": [], "version": 0}'
+
+# Hide a food (active true shows it again)
+curl -H "Authorization: Bearer $TOKEN" -X PATCH http://localhost:8083/api/v1/foods/1/active \
+  -H "Content-Type: application/json" -d '{"active": false, "version": 1}'
+```
+
+## USDA foods
+
+```bash
+# Search the USDA, in English (page from 0)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/usda-foods?query=banana&page=0"
+
+# Save one in the user's foods (name optional)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/usda-foods/173944/save \
+  -H "Content-Type: application/json" -d '{"name": "Banana"}'
+```
+
 ## Goals
 
 ```bash

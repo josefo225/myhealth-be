@@ -67,6 +67,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return problem(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage(), ex.getCode(), ex.getArgs());
 	}
 
+	/** The client already logged the reason. */
+	@ExceptionHandler(UsdaException.class)
+	ProblemDetail handleUsda(UsdaException ex) {
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), ex.getCode(), Map.of());
+	}
+
 	/** {@code args.id} says which resource changed, when it is known (a request can have several). */
 	@ExceptionHandler(ObjectOptimisticLockingFailureException.class)
 	ProblemDetail handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {

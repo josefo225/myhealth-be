@@ -64,6 +64,16 @@ RFC 9457 Problem Details. The backend writes only English: **translate by `code`
 | `skinfold.profileMissing` | 422 | — | Create the profile first |
 | `skinfold.foldsMissing` | 422 | — | No method has all its folds for the user's sex |
 | `tapeMeasure.empty` | 422 | — | Send at least one measure |
+| `food.notFound` | 404 | `id` | It doesn't exist or belongs to another user |
+| `food.nameTaken` | 422 | `id`, `name`, `active` | The user already has a food with that name (ignoring case and accents). If `active` is `false` it is hidden: offer to show it again |
+| `food.usdaTaken` | 422 | `id`, `name`, `active` | That food of the USDA is already saved. The same as above if it is hidden |
+| `food.usdaValues` | 422 | — | In a food of the USDA, only the name and the portions can change |
+| `food.kcalTooHigh` | 422 | `max`, `unit` | More than `max` kcal per 100 g or ml: probably a typing mistake, or kJ |
+| `food.nutrientsTooHigh` | 422 | `max`, `unit` | Protein + carbohydrates + fat are more than `max` g per 100 g or ml |
+| `food.portionRepeated` | 422 | `name` | Two portions have the same name (ignoring case) |
+| `usda.notFound` | 404 | `id` | The USDA doesn't have that food, or not with all its values |
+| `usda.unavailable` | 503 | — | The USDA doesn't answer. The user's own list still works |
+| `usda.limit` | 503 | — | Too many searches in the last hour, by all the users together: try again later |
 | `goal.notFound` | 404 | `id` | The user has no goal yet |
 | `goal.profileMissing` | 422 | — | Create the profile first |
 | `goal.weightMissing` | 422 | — | Record a weight first |
@@ -78,6 +88,8 @@ RFC 9457 Problem Details. The backend writes only English: **translate by `code`
 | Field rule | `args` | Meaning |
 |---|---|---|
 | `NotNull` | — | Required |
+| `NotBlank` | — | Required, and not only spaces |
+| `Size` | `min`, `max` | Length of a text, or number of elements of a list |
 | `DecimalMin`, `DecimalMax` | `value`, `inclusive` | Lowest and highest value |
 | `Min`, `Max` | `value` | Lowest and highest whole number |
 | `Digits` | `integer`, `fraction` | Too many digits: `fraction` is the most decimals |
@@ -249,6 +261,63 @@ At most one record per day, with the same rules for the date as the weight.
   `measures.waistCm`.
 - The arms are measured relaxed: say it in the form.
 - `waistHipRatio`: `null` without the waist or the hips. Show only the number, never a category.
+
+## Foods
+
+The user's list: their own foods and the ones they saved from the USDA. A food is hidden, never deleted.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /foods` | By name, only the ones that aren't hidden. Optional `name` (part of it, ignoring case and accents) and `active=false` (only the hidden ones) |
+| `GET /foods/{id}` | One food |
+| `POST /foods` | Creates an own food (201) |
+| `PUT /foods/{id}` | Changes everything, with `version` |
+| `PATCH /foods/{id}/active` | Hides it or shows it again: `{ "active": false, "version": 0 }` |
+
+```json
+{ "id": 1, "name": "Bread", "unit": "G", "amount": 30.00,
+  "nutrients": { "kcal": 120.00, "proteinGrams": 3.00, "carbsGrams": 20.50, "fatGrams": 2.50 },
+  "per100": { "kcal": 400.0, "proteinGrams": 10.0, "carbsGrams": 68.3, "fatGrams": 8.3 },
+  "portions": [ { "name": "1 slice", "amount": 30.00 } ],
+  "usda": null, "active": true, "version": 0 }
+```
+
+- **The form of a label:** `amount` and `nutrients` are what is printed ("per 30 g: 120 kcal"), without converting.
+  `per100` is calculated: show it, never send it.
+- `unit`: `G` or `ML`. `amount`: from 1 to 1,000. All the numbers have up to 2 decimals.
+- The four values are required, and 0 is accepted. **Remind the user to type kcal, not kJ**: many labels have both.
+- `name`: up to 200 characters. There is no field for the brand: suggest writing it in the name.
+- `portions`: required, from 0 to 30, in the order to show them. `name` up to 100 characters and `amount` from 0.1 to
+  5,000, in the food's `unit`. A `PUT` replaces the whole list. An error's field is, for example, `portions[0].name`.
+- When the label is "per 30 g", **suggest the portion "1 serving" = 30**, which the user can change or remove. The
+  backend doesn't add it.
+- `usda`: `null` in an own food. In the others, `{ "fdcId": 2709224, "name": "Banana, raw" }`: show where it comes from
+  and its original name. Lock everything except the name and the portions, and send the rest as it was read.
+
+## USDA foods
+
+The search in the USDA's FoodData Central, apart from the user's list: call it only when the user searches there, and
+not on every letter (the searches per hour are limited).
+
+| Endpoint | What it does |
+|---|---|
+| `GET /usda-foods?query=banana&page=0` | Pages of 20, in the USDA's order. `query` from 2 to 100 characters; `page` from 0 to 400. No `size` or `sort`. Symbols are ignored, and less than 2 characters without them give an empty page |
+| `POST /usda-foods/{fdcId}/save` | Saves it in the user's list and returns the food (201). Body: `{ "name": "Plátano" }`, or `{}` for the USDA's name |
+
+```json
+{ "fdcId": 173944, "name": "Bananas, raw", "collection": "SR Legacy",
+  "per100": { "kcal": 89.00, "proteinGrams": 1.09, "carbsGrams": 22.80, "fatGrams": 0.33 },
+  "savedFood": { "id": 5, "active": true } }
+```
+
+- **The names are only in English.** Say it next to the search, and offer to change the name when saving.
+- Always per 100 g, also the liquids. The portions arrive when the food is saved, in English.
+- `savedFood`: the user's copy, or `null`. If it is there, offer to open it instead of saving it, or to show it again
+  when `active` is `false`.
+- A page can have fewer than 20 foods, or none, and not be the last one: the ones without all the values are left out.
+  Use `page.totalPages`.
+- **The USDA asks to be named as the source:** show "U.S. Department of Agriculture, FoodData Central" with a link to
+  https://fdc.nal.usda.gov.
 
 ## Goals
 
