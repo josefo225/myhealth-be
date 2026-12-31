@@ -15,11 +15,11 @@ import com.shk.myhealth.dto.request.RecipeUpdateRequest;
 import com.shk.myhealth.dto.response.RecipeResponse;
 import com.shk.myhealth.dto.response.RecipeSummaryResponse;
 import com.shk.myhealth.entity.Food;
+import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.FoodUnit;
 import com.shk.myhealth.entity.IngredientPortion;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.Recipe;
-import com.shk.myhealth.entity.RecipeIngredient;
 
 class RecipeMapperTest {
 
@@ -64,7 +64,7 @@ class RecipeMapperTest {
 		food.setActive(false);
 		IngredientPortion portion = new IngredientPortion("1 cup", BigDecimal.TWO);
 
-		assertThat(mapper.toResponse(new RecipeIngredient(food, new BigDecimal("480.0000"), portion), new BigDecimal("480.00"),
+		assertThat(mapper.toResponse(new FoodAmount(food, new BigDecimal("480.0000"), portion), new BigDecimal("480.00"),
 				ONE)).isEqualTo(new RecipeResponse.Ingredient(new RecipeResponse.IngredientFood(5L, "Milk", FoodUnit.ML, false),
 						new BigDecimal("480.00"), portion, ONE));
 	}

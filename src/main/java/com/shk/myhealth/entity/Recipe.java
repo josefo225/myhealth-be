@@ -43,7 +43,7 @@ public class Recipe {
 	@ElementCollection
 	@CollectionTable(name = "recipe_ingredient", joinColumns = @JoinColumn(name = "recipe_id"))
 	@OrderColumn(name = "position")
-	private List<RecipeIngredient> ingredients = new ArrayList<>();
+	private List<FoodAmount> ingredients = new ArrayList<>();
 
 	private boolean active = true;
 
@@ -92,11 +92,11 @@ public class Recipe {
 		this.servings = servings;
 	}
 
-	public List<RecipeIngredient> getIngredients() {
+	public List<FoodAmount> getIngredients() {
 		return ingredients;
 	}
 
-	public void setIngredients(List<RecipeIngredient> ingredients) {
+	public void setIngredients(List<FoodAmount> ingredients) {
 		this.ingredients = ingredients;
 	}
 

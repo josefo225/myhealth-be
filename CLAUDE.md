@@ -172,7 +172,8 @@ something different, this file wins.
 - **Portions** are part of the food, without endpoints of their own. A plan or a record copies the amount, so changing
   a portion doesn't change the past. A recipe keeps the amount of its portions until it is saved again: then all of
   them are calculated with the food's current portions.
-- **The unit of a food** (g or ml) can't change while some recipe has it, hidden ones too: 60 g would become 60 ml.
+- **The unit of a food** (g or ml) can't change while some recipe (hidden ones too) or the weekly plan has it: 60 g
+  would become 60 ml.
 - **Recipes** have ingredients and a number of servings, and are recorded by servings. A recipe can't
   contain another recipe. Each user has their own: hidden, never deleted, and with the same rule for the names as
   the foods. Cooked weight, cooking steps and notes are left out on purpose.
@@ -181,6 +182,13 @@ something different, this file wins.
   added to others.
 - **The values of a recipe are never saved:** they are calculated from its foods, so correcting a food changes them at
   once. The values of an amount of food are only calculated in `NutrientCalculator`, which doesn't round until the end.
+- **Weekly plan:** one per user, which repeats every week, from Monday to Sunday. It is saved one complete day at a time
+  (`PlanDay`), an empty day is valid, and a day never saved has no row. A meal has foods (an amount or portions, like
+  an ingredient) and recipes (servings, also half). It follows the rules of the recipes: its values are never
+  saved, portions are calculated again when their day is saved, and what is hidden can only stay in the
+  day that has it. The rules of a food in a recipe or in the plan are in `FoodAmounts`.
+- **Meals:** four for each user (breakfast, lunch, dinner and snack), saved as data (`meal`) and created with the profile.
+  The user can't change them yet. Without a profile there are no meals, so there is no plan.
 - **Past days don't change.** A day copies the plan the first time it is opened, and a confirmed food saves
   its calories and nutrients at that moment. The resting calories use the last weight up to that day. The
   activity level of a day and the calories of a confirmed exercise are also kept.

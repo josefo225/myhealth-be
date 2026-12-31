@@ -1,6 +1,7 @@
 package com.shk.myhealth.repository;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,6 +9,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
@@ -16,6 +18,10 @@ import com.shk.myhealth.entity.Recipe;
 public interface RecipeRepository extends JpaRepository<Recipe, Long>, JpaSpecificationExecutor<Recipe> {
 
 	Optional<Recipe> findByIdAndUserId(Long id, UUID userId);
+
+	/** With their ingredients, in the same query. */
+	@EntityGraph(attributePaths = "ingredients")
+	List<Recipe> findByUserIdAndIdIn(UUID userId, Collection<Long> ids);
 
 	/** Whether some recipe of the user, hidden ones too, has that food. */
 	boolean existsByUserIdAndIngredientsFoodId(UUID userId, Long foodId);

@@ -997,6 +997,52 @@
       ]
     },
     {
+      "name": "Weekly plan",
+      "item": [
+        {
+          "name": "Get the week",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/plan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "plan"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Save a day",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meals\": [\n    {\n      \"mealId\": 1,\n      \"items\": [\n        {\n          \"foodId\": 1,\n          \"amount\": 60\n        },\n        {\n          \"recipeId\": 1,\n          \"servings\": 0.5\n        }\n      ]\n    }\n  ],\n  \"version\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/plan/MONDAY",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "plan",
+                "MONDAY"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Exercises",
       "item": [
         {

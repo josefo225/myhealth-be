@@ -11,9 +11,9 @@ import com.shk.myhealth.dto.request.RecipeCreateRequest;
 import com.shk.myhealth.dto.request.RecipeUpdateRequest;
 import com.shk.myhealth.dto.response.RecipeResponse;
 import com.shk.myhealth.dto.response.RecipeSummaryResponse;
+import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.Recipe;
-import com.shk.myhealth.entity.RecipeIngredient;
 
 @Mapper
 public interface RecipeMapper {
@@ -24,7 +24,7 @@ public interface RecipeMapper {
 
 	/** @param amount the ingredient's, rounded */
 	@Mapping(target = "amount", source = "amount")
-	RecipeResponse.Ingredient toResponse(RecipeIngredient ingredient, BigDecimal amount, Nutrients nutrients);
+	RecipeResponse.Ingredient toResponse(FoodAmount ingredient, BigDecimal amount, Nutrients nutrients);
 
 	RecipeSummaryResponse toSummary(Recipe recipe, Nutrients perServing);
 
