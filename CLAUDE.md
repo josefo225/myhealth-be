@@ -117,6 +117,18 @@ something different, this file wins.
   from 18 to 120 years (the oldest only catches typing mistakes).
 - **Weight:** one per day, from 30 to 300 kg with up to 2 decimals, never in the future or before
   1900. Its list filters by dates instead of `name`, and it is really deleted.
+- **Machine values** (InBody, SmartBody or another one) are optional columns of the day's weight, not a table
+  of their own: a machine result is the weight of that day, so nothing is saved twice. Skinfolds and tape
+  measures will have their own tables, because they are taken on other days.
+- **The machine's numbers are saved as printed**, also when they don't add up (SmartBody's don't). Only the
+  machine and the fat are required, any machine accepts any value, and only a value out of its range or a
+  part heavier than the body is rejected. The fat can come in percent: the percent is
+  kept, and its kilos are calculated again if the weight is corrected.
+- **Which fields each machine shows** is decided by the backend (`Machine`, `GET /machines`).
+- **History of the machines:** one per value, with all the machines together, and each point says its machine.
+- **Never used or saved from a machine:** its resting calories never change the target (they are only shown),
+  and its scores, ideal weight and "low / normal / high" labels are left out: they sound like medical advice.
+- **BMI:** calculated with the current height of the profile, only the number, without a category.
 - **The watch's active calories**, one number per day typed by the user, already include daily movement
   and exercise. On a day that has them, burned = resting + active, and the other two aren't added.
 - **Exercise calories** are estimated from the MET (Compendium of Physical Activities), the minutes and

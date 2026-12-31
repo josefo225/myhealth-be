@@ -30,8 +30,10 @@ public interface WeightRepository extends JpaRepository<Weight, Long>, JpaSpecif
 	 *
 	 * @param from first day, included; {@code null} = no limit
 	 * @param to   last day, included; {@code null} = no limit
+	 * @param onlyWithComposition only the ones that come from a machine
 	 */
-	default Page<Weight> search(UUID userId, LocalDate from, LocalDate to, Pageable pageable) {
+	default Page<Weight> search(UUID userId, LocalDate from, LocalDate to, boolean onlyWithComposition,
+			Pageable pageable) {
 		List<Specification<Weight>> filters = new ArrayList<>();
 		filters.add((root, query, cb) -> cb.equal(root.get("userId"), userId));
 		if (from != null) {
@@ -39,6 +41,9 @@ public interface WeightRepository extends JpaRepository<Weight, Long>, JpaSpecif
 		}
 		if (to != null) {
 			filters.add((root, query, cb) -> cb.lessThanOrEqualTo(root.get("date"), to));
+		}
+		if (onlyWithComposition) {
+			filters.add((root, query, cb) -> cb.isNotNull(root.get("composition").get("machine")));
 		}
 		return findAll(Specification.allOf(filters), pageable);
 	}

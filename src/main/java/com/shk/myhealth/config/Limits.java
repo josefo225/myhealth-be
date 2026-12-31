@@ -20,6 +20,17 @@ public final class Limits {
 	public static final String MIN_KILOS = "30";
 	public static final String MAX_KILOS = "300";
 
+	/** The values of a machine: they only catch typing mistakes. */
+	public static final String MIN_PART_KILOS = "0.1";
+	public static final String MIN_FAT_PERCENT = "1";
+	public static final String MAX_FAT_PERCENT = "75";
+	public static final String MIN_VISCERAL_FAT_LEVEL = "1";
+	public static final String MAX_VISCERAL_FAT_LEVEL = "60";
+	public static final String MIN_RESTING_KCAL = "500";
+	public static final String MAX_RESTING_KCAL = "6000";
+	public static final String MIN_WAIST_HIP_RATIO = "0.5";
+	public static final String MAX_WAIST_HIP_RATIO = "2";
+
 	/** Only catches typing mistakes (e.g. the year 0206). */
 	public static final LocalDate OLDEST_DATE = LocalDate.of(1900, 1, 1);
 
