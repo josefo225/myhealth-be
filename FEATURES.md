@@ -57,6 +57,9 @@ week, together with the weight, if the diet needs a change.
       portion or the minutes, skips, or adds something not planned. Only what is confirmed counts. The
       active calories of a watch can be typed for each day, the same day or later, and replace the
       estimates of that day. The estimated calories of one exercise can also be corrected.
+      - Done: the meals.
+      - Missing: the planned exercises, correcting their calories, and the active calories of the watch. A day opened
+        before that doesn't get planned exercises.
 - [ ] **Daily balance and weekly comparison:** calories eaten and burned each day. By week: the average
       eaten and burned, the days not recorded (with a warning), the change in weight and the result: on
       track, slower than the goal, faster than the goal or not enough data. After two weeks of records it
@@ -72,6 +75,7 @@ week, together with the weight, if the diet needs a change.
 In any order the owner chooses.
 
 - [ ] **Custom meals:** add, rename and reorder the meals of the day.
+- [ ] **Quick entry:** a meal with only a name and calories.
 - [ ] **Water**
 - [ ] **Sleep**
 - [ ] **Medicines**

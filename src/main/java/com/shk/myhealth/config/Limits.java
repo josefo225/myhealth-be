@@ -69,6 +69,10 @@ public final class Limits {
 	/** In a day of the weekly plan. */
 	public static final int MAX_PLAN_EXERCISES = 10;
 
+	/** The daily record: what the user can add to a meal, and how many items can be answered at once. */
+	public static final int MAX_ADDED_ITEMS = 30;
+	public static final int MAX_ANSWERS = 300;
+
 	/** The ages of the Compendium of Physical Activities: outside them the calories are less reliable. */
 	public static final int MIN_COMPENDIUM_AGE = 19;
 	public static final int MAX_COMPENDIUM_AGE = 59;

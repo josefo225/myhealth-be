@@ -10,7 +10,7 @@ import com.shk.myhealth.entity.IngredientPortion;
 import com.shk.myhealth.entity.Portion;
 import com.shk.myhealth.exception.BusinessRuleException;
 
-/** The rules of a food in a recipe or in the weekly plan. */
+/** The rules of a food in a recipe, in the weekly plan or in a day. */
 final class FoodAmounts {
 
 	private FoodAmounts() {

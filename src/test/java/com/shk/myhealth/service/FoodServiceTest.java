@@ -42,6 +42,7 @@ import com.shk.myhealth.entity.Portion;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.FoodMapper;
+import com.shk.myhealth.repository.DayItemRepository;
 import com.shk.myhealth.repository.FoodRepository;
 import com.shk.myhealth.repository.PlanDayRepository;
 import com.shk.myhealth.repository.RecipeRepository;
@@ -61,6 +62,8 @@ class FoodServiceTest {
 	private RecipeRepository recipeRepository;
 	@Mock
 	private PlanDayRepository planDayRepository;
+	@Mock
+	private DayItemRepository dayItemRepository;
 	@Spy
 	private FoodMapper mapper = Mappers.getMapper(FoodMapper.class);
 	@Mock
@@ -184,13 +187,17 @@ class FoodServiceTest {
 	}
 
 	@Test
-	void theUnitOfAFoodInTheWeeklyPlanCanNotChange() {
+	void theUnitOfAFoodInTheWeeklyPlanOrInADayCanNotChange() {
 		found(own());
 		when(planDayRepository.existsByUserIdAndItemsFoodAmountFoodId(USER_ID, 1L)).thenReturn(true, false);
+		when(dayItemRepository.existsByDayUserIdAndFoodId(USER_ID, 1L)).thenReturn(true, false);
 		FoodUpdateRequest request = new FoodUpdateRequest("Bread", FoodUnit.ML, THIRTY, LABEL, PORTIONS, 2L);
 
-		assertThatThrownBy(() -> service.update(1L, request)).isInstanceOf(BusinessRuleException.class)
-				.extracting("code", "args").containsExactly("food.unitInUse", Map.of("unit", FoodUnit.G));
+		// The plan has it, and then only some day.
+		for (int i = 0; i < 2; i++) {
+			assertThatThrownBy(() -> service.update(1L, request)).isInstanceOf(BusinessRuleException.class)
+					.extracting("code", "args").containsExactly("food.unitInUse", Map.of("unit", FoodUnit.G));
+		}
 		verify(repository, never()).saveAndFlush(any());
 		assertThat(service.update(1L, request).unit()).isEqualTo(FoodUnit.ML);
 	}

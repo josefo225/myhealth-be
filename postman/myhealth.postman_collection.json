@@ -1070,6 +1070,166 @@
       ]
     },
     {
+      "name": "Daily record",
+      "item": [
+        {
+          "name": "Open a day",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get a day",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Answer an item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"amount\": 90,\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/items/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "items",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Answer several items",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"items\": [\n    {\n      \"id\": 1,\n      \"version\": 0\n    },\n    {\n      \"id\": 2,\n      \"version\": 0\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "items"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add an item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mealId\": 1,\n  \"item\": {\n    \"foodId\": 2,\n    \"amount\": 5\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "items"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete an added item",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/items/3?version=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "items",
+                "3"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Copy the plan again",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/copy-plan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "copy-plan"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Exercises",
       "item": [
         {
