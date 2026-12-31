@@ -18,6 +18,7 @@ import com.shk.myhealth.entity.ActivityLevel;
 import com.shk.myhealth.entity.Machine;
 import com.shk.myhealth.entity.Profile;
 import com.shk.myhealth.entity.Sex;
+import com.shk.myhealth.entity.SkinfoldMethod;
 
 class ProfileMapperTest {
 
@@ -29,13 +30,14 @@ class ProfileMapperTest {
 	@Test
 	void createRequestToEntityAndResponse() {
 		Profile profile = mapper.toEntity(
-				new ProfileCreateRequest(HEIGHT, BIRTH_DATE, Sex.FEMALE, ActivityLevel.ON_YOUR_FEET, Set.of(Machine.INBODY)));
+				new ProfileCreateRequest(HEIGHT, BIRTH_DATE, Sex.FEMALE, ActivityLevel.ON_YOUR_FEET, Set.of(Machine.INBODY),
+						Set.of(SkinfoldMethod.JACKSON_POLLOCK_7), true));
 
 		assertThat(profile.getId()).isNull();
 		assertThat(profile.getUserId()).isNull();
 		assertThat(mapper.toResponse(profile))
 				.isEqualTo(new ProfileResponse(HEIGHT, BIRTH_DATE, Sex.FEMALE, ActivityLevel.ON_YOUR_FEET,
-						Set.of(Machine.INBODY), 0));
+						Set.of(Machine.INBODY), Set.of(SkinfoldMethod.JACKSON_POLLOCK_7), true, 0));
 	}
 
 	@Test
@@ -48,12 +50,12 @@ class ProfileMapperTest {
 		profile.setMachines(new HashSet<>(Set.of(Machine.INBODY)));
 
 		mapper.update(new ProfileUpdateRequest(HEIGHT, BIRTH_DATE, Sex.MALE, ActivityLevel.PHYSICAL_WORK,
-				Set.of(Machine.SMARTBODY), 9L), profile);
+				Set.of(Machine.SMARTBODY), Set.of(SkinfoldMethod.JACKSON_POLLOCK_3), true, 9L), profile);
 
 		assertThat(profile.getId()).isEqualTo(1L);
 		assertThat(profile.getUserId()).isEqualTo(userId);
 		assertThat(mapper.toResponse(profile))
 				.isEqualTo(new ProfileResponse(HEIGHT, BIRTH_DATE, Sex.MALE, ActivityLevel.PHYSICAL_WORK,
-						Set.of(Machine.SMARTBODY), 3));
+						Set.of(Machine.SMARTBODY), Set.of(SkinfoldMethod.JACKSON_POLLOCK_3), true, 3));
 	}
 }

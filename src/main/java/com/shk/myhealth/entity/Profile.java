@@ -63,6 +63,17 @@ public class Profile {
 	@Column(name = "machine", columnDefinition = "machine")
 	private Set<Machine> machines = new HashSet<>();
 
+	/** The skinfold methods the user takes. Like the machines, they only decide what the app asks for. */
+	@ElementCollection
+	@CollectionTable(name = "profile_skinfold_method", joinColumns = @JoinColumn(name = "profile_id"))
+	@Enumerated(EnumType.STRING)
+	@JdbcType(PostgreSQLEnumJdbcType.class)
+	@Column(name = "method", columnDefinition = "skinfold_method")
+	private Set<SkinfoldMethod> skinfoldMethods = new HashSet<>();
+
+	/** Whether the user takes tape measures. */
+	private boolean tapeMeasures;
+
 	@Version
 	private long version;
 
@@ -130,6 +141,22 @@ public class Profile {
 
 	public void setMachines(Set<Machine> machines) {
 		this.machines = machines;
+	}
+
+	public Set<SkinfoldMethod> getSkinfoldMethods() {
+		return skinfoldMethods;
+	}
+
+	public void setSkinfoldMethods(Set<SkinfoldMethod> skinfoldMethods) {
+		this.skinfoldMethods = skinfoldMethods;
+	}
+
+	public boolean isTapeMeasures() {
+		return tapeMeasures;
+	}
+
+	public void setTapeMeasures(boolean tapeMeasures) {
+		this.tapeMeasures = tapeMeasures;
 	}
 
 	public long getVersion() {

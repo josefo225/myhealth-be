@@ -119,7 +119,7 @@ something different, this file wins.
   1900. Its list filters by dates instead of `name`, and it is really deleted.
 - **Machine values** (InBody, SmartBody or another one) are optional columns of the day's weight, not a table
   of their own: a machine result is the weight of that day, so nothing is saved twice. Skinfolds and tape
-  measures will have their own tables, because they are taken on other days.
+  measures have their own tables, because they are taken on other days.
 - **The machine's numbers are saved as printed**, also when they don't add up (SmartBody's don't). Only the
   machine and the fat are required, any machine accepts any value, and only a value out of its range or a
   part heavier than the body is rejected. The fat can come in percent: the percent is
@@ -128,6 +128,20 @@ something different, this file wins.
 - **History of the machines:** one per value, with all the machines together, and each point says its machine.
 - **Never used or saved from a machine:** its resting calories never change the target (they are only shown),
   and its scores, ideal weight and "low / normal / high" labels are left out: they sound like medical advice.
+- **Skinfolds:** one session per day, with one number per fold in mm. The body fat comes from Jackson-Pollock
+  with 3 or 7 folds, two separate methods, and is never saved: a correction in the profile fixes the past.
+  Saving needs all the folds of at least one method for the user's sex. The kilos use the last weight up to
+  that day.
+- **Sources of the skinfold formulas:** [Jackson and Pollock 1978](https://doi.org/10.1079/BJN19780152) for men
+  (18 to 61 years), [Jackson, Pollock and Ward 1980](https://pubmed.ncbi.nlm.nih.gov/7402053/) for women (18 to
+  55), and Siri 1961 for the fat. The women's numbers were checked in two publications that quote the paper.
+  Some websites have a wrong formula for men with 3 folds: never copy it from them.
+- **Less reliable skinfold results:** outside the ages of the study the result is marked (`outsideStudyAge`). When
+  the formula stops working (from some sum on, thicker folds give less fat, and very thin ones give 0% or
+  less), the result is empty and marked (`outsideFormula`).
+- **Tape measures:** one record per day in cm, with 13 optional measures (left and right apart, arms relaxed) and
+  at least one filled in. The waist-hip ratio is only a number, and the tape never estimates body fat.
+- **What the profile chooses** (machines, skinfold methods, tape measures) only decides which forms the app shows.
 - **BMI:** calculated with the current height of the profile, only the number, without a category.
 - **The watch's active calories**, one number per day typed by the user, already include daily movement
   and exercise. On a day that has them, burned = resting + active, and the other two aren't added.

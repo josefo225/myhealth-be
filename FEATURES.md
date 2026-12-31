@@ -31,15 +31,14 @@ week, together with the weight, if the diet needs a change.
       another one), and records what the machine printed together with the weight of the day. The app says
       which fields each machine has, and calculates the BMI and the percentages. Each value has one history
       with all the machines, and each point says its machine.
-- [ ] **Skinfolds and tape measures:** skinfolds measured with a caliper, and body measures with a tape
+- [x] **Skinfolds and tape measures:** skinfolds measured with a caliper, and body measures with a tape
       (waist, hips, arm...), each in its own table and also chosen in the profile. A skinfold session is one
       record, at most one per day, with one number per fold in mm, and doesn't need a weight. The app
       calculates the body fat with Jackson-Pollock. Its versions of 3 and 7 skinfolds are two separate
       methods: the user chooses one or both. Only the folds are saved, so a correction in the profile fixes
       the past, and the age is the one on that day. Fat and lean mass are shown in kilos and percent, with
-      the last weight up to that day.
-      - To decide: which tape measures, and the source of the formulas with their range of ages (a user
-        outside it gets the result marked as less reliable).
+      the last weight up to that day. A user outside the ages of the studies gets the result marked as less
+      reliable. The tape has 13 measures.
 - [ ] **Foods:** search in the USDA's FoodData Central (all its collections except *Branded*) and save the
       chosen food in the app, with its calories, protein, carbohydrates and fat. The user can also add
       their own foods, typing the label's amount and values as printed, and rename any. Each food is

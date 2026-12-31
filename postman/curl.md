@@ -20,12 +20,12 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/profile
 # Create it (sex: MALE, FEMALE; activityLevel: MOSTLY_SITTING, LIGHT_MOVEMENT, ON_YOUR_FEET, PHYSICAL_WORK)
 curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/profile \
   -H "Content-Type: application/json" \
-  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT", "machines": ["INBODY"]}'
+  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT", "machines": ["INBODY"], "skinfoldMethods": ["JACKSON_POLLOCK_3"], "tapeMeasures": true}'
 
 # Update it (all the fields and the version you loaded)
 curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/profile \
   -H "Content-Type: application/json" \
-  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "ON_YOUR_FEET", "machines": [], "version": 0}'
+  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "ON_YOUR_FEET", "machines": [], "skinfoldMethods": [], "tapeMeasures": false, "version": 0}'
 ```
 
 ## Machines
@@ -59,6 +59,55 @@ curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/weigh
 
 # Delete a weight
 curl -H "Authorization: Bearer $TOKEN" -X DELETE http://localhost:8083/api/v1/weights/1
+```
+
+## Skinfolds
+
+```bash
+# List the methods and the folds each one needs
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/skinfold-methods
+
+# List sessions, newest first (all optional: from, to, page, size, sort)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/skinfolds?from=2026-01-01&to=2026-01-31&page=0&size=20&sort=date,desc"
+
+# Get a session
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/skinfolds/1
+
+# Create a session (one per day, in mm; all the folds of at least one method)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/skinfolds \
+  -H "Content-Type: application/json" \
+  -d '{"date": "2026-01-05", "folds": {"chestMm": 20, "abdomenMm": 20, "thighMm": 20}}'
+
+# Update a session (all the fields and the version you loaded)
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/skinfolds/1 \
+  -H "Content-Type: application/json" \
+  -d '{"date": "2026-01-05", "folds": {"chestMm": 19.5, "abdomenMm": 20, "thighMm": 20}, "version": 0}'
+
+# Delete a session
+curl -H "Authorization: Bearer $TOKEN" -X DELETE http://localhost:8083/api/v1/skinfolds/1
+```
+
+## Tape measures
+
+```bash
+# List records, newest first (all optional: from, to, page, size, sort)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/tape-measures?from=2026-01-01&to=2026-01-31&page=0&size=20&sort=date,desc"
+
+# Get a record
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/tape-measures/1
+
+# Create a record (one per day, in cm; at least one measure)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/tape-measures \
+  -H "Content-Type: application/json" \
+  -d '{"date": "2026-01-05", "measures": {"waistCm": 85.5, "hipsCm": 98}}'
+
+# Update a record (all the fields and the version you loaded)
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/tape-measures/1 \
+  -H "Content-Type: application/json" \
+  -d '{"date": "2026-01-05", "measures": {"waistCm": 85, "hipsCm": 98}, "version": 0}'
+
+# Delete a record
+curl -H "Authorization: Bearer $TOKEN" -X DELETE http://localhost:8083/api/v1/tape-measures/1
 ```
 
 ## Goals

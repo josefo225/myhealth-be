@@ -57,4 +57,15 @@ class BodyCalculatorTest {
 	private static BigDecimal number(String value) {
 		return value == null ? null : new BigDecimal(value);
 	}
+
+	@Test
+	void theWaistHipRatioNeedsBothMeasures() {
+		BigDecimal waist = new BigDecimal("85.5");
+		BigDecimal hips = new BigDecimal("98");
+
+		// 85.5 / 98 = 0.872
+		assertThat(BodyCalculator.waistHipRatio(waist, hips)).isEqualByComparingTo("0.87");
+		assertThat(BodyCalculator.waistHipRatio(null, hips)).isNull();
+		assertThat(BodyCalculator.waistHipRatio(waist, null)).isNull();
+	}
 }

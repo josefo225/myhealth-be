@@ -8,6 +8,7 @@ import com.shk.myhealth.config.Limits;
 import com.shk.myhealth.entity.ActivityLevel;
 import com.shk.myhealth.entity.Machine;
 import com.shk.myhealth.entity.Sex;
+import com.shk.myhealth.entity.SkinfoldMethod;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -22,5 +23,7 @@ public record ProfileUpdateRequest(
 		@NotNull Sex sex,
 		@NotNull ActivityLevel activityLevel,
 		@NotNull Set<Machine> machines,
+		@NotNull Set<SkinfoldMethod> skinfoldMethods,
+		@NotNull Boolean tapeMeasures,
 		@NotNull Long version) {
 }

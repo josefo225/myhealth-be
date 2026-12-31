@@ -24,6 +24,11 @@ final class BodyCalculator {
 		return kilos.multiply(HUNDRED).multiply(HUNDRED).divide(heightCm.multiply(heightCm), 1, RoundingMode.HALF_UP);
 	}
 
+	/** With 2 decimals; {@code null} without one of them. */
+	static BigDecimal waistHipRatio(BigDecimal waistCm, BigDecimal hipsCm) {
+		return waistCm == null || hipsCm == null ? null : waistCm.divide(hipsCm, 2, RoundingMode.HALF_UP);
+	}
+
 	static BigDecimal kilos(BigDecimal percent, BigDecimal weightKilos) {
 		return weightKilos.multiply(percent).divide(HUNDRED, 2, RoundingMode.HALF_UP);
 	}
