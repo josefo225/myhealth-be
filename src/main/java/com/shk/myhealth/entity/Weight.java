@@ -11,6 +11,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
@@ -19,7 +20,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
-/** A user's weight on one day (at most one per day). */
+/** A user's weight on one day (at most one per day), with the machine's values when it has them. */
 @Entity
 @Table(name = "weight")
 @EntityListeners(AuditingEntityListener.class)
@@ -35,6 +36,10 @@ public class Weight {
 	private LocalDate date;
 
 	private BigDecimal kilos;
+
+	/** {@code null} when the weight doesn't come from a machine. */
+	@Embedded
+	private BodyComposition composition;
 
 	@Version
 	private long version;
@@ -79,6 +84,14 @@ public class Weight {
 
 	public void setKilos(BigDecimal kilos) {
 		this.kilos = kilos;
+	}
+
+	public BodyComposition getComposition() {
+		return composition;
+	}
+
+	public void setComposition(BodyComposition composition) {
+		this.composition = composition;
 	}
 
 	public long getVersion() {

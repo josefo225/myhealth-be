@@ -3,6 +3,8 @@ package com.shk.myhealth.entity;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcType;
@@ -12,7 +14,9 @@ import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
@@ -20,6 +24,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
@@ -49,6 +54,14 @@ public class Profile {
 	@JdbcType(PostgreSQLEnumJdbcType.class)
 	@Column(columnDefinition = "activity_level")
 	private ActivityLevel activityLevel;
+
+	/** The machines the user has. None = the app only asks for the weight. */
+	@ElementCollection
+	@CollectionTable(name = "profile_machine", joinColumns = @JoinColumn(name = "profile_id"))
+	@Enumerated(EnumType.STRING)
+	@JdbcType(PostgreSQLEnumJdbcType.class)
+	@Column(name = "machine", columnDefinition = "machine")
+	private Set<Machine> machines = new HashSet<>();
 
 	@Version
 	private long version;
@@ -109,6 +122,14 @@ public class Profile {
 
 	public void setActivityLevel(ActivityLevel activityLevel) {
 		this.activityLevel = activityLevel;
+	}
+
+	public Set<Machine> getMachines() {
+		return machines;
+	}
+
+	public void setMachines(Set<Machine> machines) {
+		this.machines = machines;
 	}
 
 	public long getVersion() {

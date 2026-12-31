@@ -38,8 +38,9 @@ public class WeightController {
 	@GetMapping
 	PagedModel<WeightResponse> list(@RequestParam(required = false) LocalDate from,
 			@RequestParam(required = false) LocalDate to,
+			@RequestParam(defaultValue = "false") boolean onlyWithComposition,
 			@SortDefault(sort = "date", direction = Sort.Direction.DESC) Pageable pageable) {
-		return new PagedModel<>(weightService.list(from, to, pageable));
+		return new PagedModel<>(weightService.list(from, to, onlyWithComposition, pageable));
 	}
 
 	@GetMapping("/{id}")

@@ -20,19 +20,26 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/profile
 # Create it (sex: MALE, FEMALE; activityLevel: MOSTLY_SITTING, LIGHT_MOVEMENT, ON_YOUR_FEET, PHYSICAL_WORK)
 curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/profile \
   -H "Content-Type: application/json" \
-  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT"}'
+  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT", "machines": ["INBODY"]}'
 
 # Update it (all the fields and the version you loaded)
 curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/profile \
   -H "Content-Type: application/json" \
-  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "ON_YOUR_FEET", "version": 0}'
+  -d '{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "ON_YOUR_FEET", "machines": [], "version": 0}'
+```
+
+## Machines
+
+```bash
+# List the machines and the fields of each one
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/machines
 ```
 
 ## Weights
 
 ```bash
-# List weights, newest first (all optional: from, to, page, size, sort)
-curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/weights?from=2026-01-01&to=2026-01-31&page=0&size=20&sort=date,desc"
+# List weights, newest first (all optional: from, to, onlyWithComposition, page, size, sort)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/weights?from=2026-01-01&to=2026-01-31&onlyWithComposition=false&page=0&size=20&sort=date,desc"
 
 # Get a weight
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/weights/1
@@ -41,7 +48,12 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/weights/1
 curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/weights \
   -H "Content-Type: application/json" -d '{"date": "2026-01-05", "kilos": 80.55}'
 
-# Update a weight (all the fields and the version you loaded)
+# Create a weight with the values of a machine (fatKilos or fatPercent; the others are optional)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/weights \
+  -H "Content-Type: application/json" \
+  -d '{"date": "2026-01-06", "kilos": 80, "composition": {"machine": "SMARTBODY", "fatKilos": 20, "fatFreeKilos": 55, "waterLiters": 40.3}}'
+
+# Update a weight (all the fields and the version you loaded; without composition, it is removed)
 curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/weights/1 \
   -H "Content-Type: application/json" -d '{"date": "2026-01-05", "kilos": 80.25, "version": 0}'
 

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import com.shk.myhealth.dto.request.ProfileCreateRequest;
 import com.shk.myhealth.dto.request.ProfileUpdateRequest;
 import com.shk.myhealth.dto.response.ProfileResponse;
 import com.shk.myhealth.entity.ActivityLevel;
+import com.shk.myhealth.entity.Machine;
 import com.shk.myhealth.entity.Sex;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.service.ProfileService;
@@ -33,7 +35,7 @@ class ProfileControllerTest {
 	private static final BigDecimal HEIGHT = new BigDecimal("175.5");
 	private static final LocalDate BIRTH_DATE = LocalDate.of(1990, 5, 20);
 	private static final ProfileResponse RESPONSE = new ProfileResponse(HEIGHT, BIRTH_DATE, Sex.MALE,
-			ActivityLevel.LIGHT_MOVEMENT, 2);
+			ActivityLevel.LIGHT_MOVEMENT, Set.of(Machine.INBODY), 2);
 
 	private ProfileService service;
 	private MockMvc mockMvc;
@@ -54,6 +56,7 @@ class ProfileControllerTest {
 				.andExpect(jsonPath("$.birthDate").value("1990-05-20"))
 				.andExpect(jsonPath("$.sex").value("MALE"))
 				.andExpect(jsonPath("$.activityLevel").value("LIGHT_MOVEMENT"))
+				.andExpect(jsonPath("$.machines[0]").value("INBODY"))
 				.andExpect(jsonPath("$.version").value(2));
 	}
 
@@ -68,11 +71,13 @@ class ProfileControllerTest {
 
 	@Test
 	void createReturns201() throws Exception {
-		when(service.create(new ProfileCreateRequest(HEIGHT, BIRTH_DATE, Sex.MALE, ActivityLevel.LIGHT_MOVEMENT)))
+		when(service.create(new ProfileCreateRequest(HEIGHT, BIRTH_DATE, Sex.MALE, ActivityLevel.LIGHT_MOVEMENT,
+				Set.of(Machine.INBODY))))
 				.thenReturn(RESPONSE);
 
 		mockMvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content("""
-				{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT"}
+				{"heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT",
+				 "machines": ["INBODY"]}
 				"""))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.heightCm").value(175.5));
@@ -84,7 +89,7 @@ class ProfileControllerTest {
 
 		mockMvc.perform(put(PATH).contentType(MediaType.APPLICATION_JSON).content("""
 				{"heightCm": 100, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT",
-				 "version": 1}
+				 "machines": [], "version": 1}
 				"""))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.version").value(2));
@@ -99,6 +104,7 @@ class ProfileControllerTest {
 				.andExpect(jsonPath("$.errors.birthDate.code").value("NotNull"))
 				.andExpect(jsonPath("$.errors.sex.code").value("NotNull"))
 				.andExpect(jsonPath("$.errors.activityLevel.code").value("NotNull"))
+				.andExpect(jsonPath("$.errors.machines.code").value("NotNull"))
 				.andExpect(jsonPath("$.errors.version.code").value("NotNull"));
 		mockMvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content("{\"heightCm\": 250.1}"))
 				.andExpect(status().isBadRequest())

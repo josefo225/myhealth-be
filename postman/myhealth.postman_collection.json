@@ -113,7 +113,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"LIGHT_MOVEMENT\"\n}"
+              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"LIGHT_MOVEMENT\",\n  \"machines\": [\n    \"INBODY\"\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/profile",
@@ -138,7 +138,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"ON_YOUR_FEET\",\n  \"version\": 0\n}"
+              "raw": "{\n  \"heightCm\": 175.5,\n  \"birthDate\": \"1990-05-20\",\n  \"sex\": \"MALE\",\n  \"activityLevel\": \"ON_YOUR_FEET\",\n  \"machines\": [\n    \"INBODY\"\n  ],\n  \"version\": 0\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/profile",
@@ -154,6 +154,26 @@
       ]
     },
     {
+      "name": "Machines",
+      "item": [
+        {
+          "name": "List machines",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/machines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "machines"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Weights",
       "item": [
         {
@@ -161,7 +181,7 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{baseUrl}}/weights?from=2026-01-01&to=2026-01-31&page=0&size=20&sort=date,desc",
+              "raw": "{{baseUrl}}/weights?from=2026-01-01&to=2026-01-31&onlyWithComposition=true&page=0&size=20&sort=date,desc",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -179,6 +199,12 @@
                   "key": "to",
                   "value": "2026-01-31",
                   "description": "Optional: last day, included",
+                  "disabled": true
+                },
+                {
+                  "key": "onlyWithComposition",
+                  "value": "true",
+                  "description": "Optional: only the ones that come from a machine",
                   "disabled": true
                 },
                 {
@@ -232,6 +258,31 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"date\": \"2026-01-05\",\n  \"kilos\": 80.55\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weights",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weights"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create weight with a machine",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-06\",\n  \"kilos\": 80,\n  \"composition\": {\n    \"machine\": \"SMARTBODY\",\n    \"fatKilos\": 20,\n    \"fatFreeKilos\": 55,\n    \"waterLiters\": 40.3\n  }\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/weights",

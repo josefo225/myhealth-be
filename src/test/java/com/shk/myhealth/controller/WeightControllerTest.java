@@ -38,7 +38,8 @@ class WeightControllerTest {
 	private static final String PATH = "/api/v1/weights";
 	private static final LocalDate DATE = LocalDate.of(2026, 1, 5);
 	private static final BigDecimal KILOS = new BigDecimal("80.50");
-	private static final WeightResponse RESPONSE = new WeightResponse(1L, DATE, KILOS, 0);
+	private static final WeightResponse RESPONSE = new WeightResponse(1L, DATE, KILOS,
+			new BigDecimal("26.3"), null, 0);
 	private static final PageRequest NEWEST_FIRST = PageRequest.of(0, 20, Sort.by("date").descending());
 
 	private WeightService service;
@@ -52,24 +53,26 @@ class WeightControllerTest {
 
 	@Test
 	void listIsNewestFirstWithoutFilters() throws Exception {
-		when(service.list(null, null, NEWEST_FIRST)).thenReturn(new PageImpl<>(List.of(RESPONSE), NEWEST_FIRST, 1));
+		when(service.list(null, null, false, NEWEST_FIRST)).thenReturn(new PageImpl<>(List.of(RESPONSE), NEWEST_FIRST, 1));
 
 		mockMvc.perform(get(PATH))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content[0].id").value(1))
 				.andExpect(jsonPath("$.content[0].date").value("2026-01-05"))
 				.andExpect(jsonPath("$.content[0].kilos").value(80.5))
+				.andExpect(jsonPath("$.content[0].bmi").value(26.3))
 				.andExpect(jsonPath("$.page.totalElements").value(1));
 	}
 
 	@Test
-	void listPassesTheDates() throws Exception {
-		when(service.list(DATE, DATE.plusDays(7), NEWEST_FIRST)).thenReturn(new PageImpl<>(List.of(), NEWEST_FIRST, 0));
+	void listPassesTheFilters() throws Exception {
+		when(service.list(DATE, DATE.plusDays(7), true, NEWEST_FIRST)).thenReturn(new PageImpl<>(List.of(), NEWEST_FIRST, 0));
 
-		mockMvc.perform(get(PATH).param("from", "2026-01-05").param("to", "2026-01-12"))
+		mockMvc.perform(get(PATH).param("from", "2026-01-05").param("to", "2026-01-12")
+				.param("onlyWithComposition", "true"))
 				.andExpect(status().isOk());
 
-		verify(service).list(DATE, DATE.plusDays(7), NEWEST_FIRST);
+		verify(service).list(DATE, DATE.plusDays(7), true, NEWEST_FIRST);
 	}
 
 	@Test
@@ -93,7 +96,7 @@ class WeightControllerTest {
 
 	@Test
 	void createReturns201() throws Exception {
-		when(service.create(new WeightCreateRequest(DATE, KILOS))).thenReturn(RESPONSE);
+		when(service.create(new WeightCreateRequest(DATE, KILOS, null))).thenReturn(RESPONSE);
 
 		mockMvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"date\": \"2026-01-05\", \"kilos\": 80.50}"))
@@ -129,6 +132,23 @@ class WeightControllerTest {
 					.andExpect(jsonPath("$.errors.kilos.code").value(invalid[1]))
 					.andExpect(jsonPath("$.errors.date.code").value("NotNull"));
 		}
+		verifyNoInteractions(service);
+	}
+
+	@Test
+	void theMachinesValuesAreCheckedToo() throws Exception {
+		mockMvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content("""
+				{"date": "2026-01-05", "kilos": 80.5, "composition": {"fatPercent": 76, "waterLiters": 0,
+				 "visceralFatLevel": 61, "restingKcal": 499, "waistHipRatio": 2.01, "fatTrunkKilos": 1.234}}
+				"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors['composition.machine'].code").value("NotNull"))
+				.andExpect(jsonPath("$.errors['composition.fatPercent'].code").value("DecimalMax"))
+				.andExpect(jsonPath("$.errors['composition.waterLiters'].code").value("DecimalMin"))
+				.andExpect(jsonPath("$.errors['composition.visceralFatLevel'].code").value("DecimalMax"))
+				.andExpect(jsonPath("$.errors['composition.restingKcal'].code").value("DecimalMin"))
+				.andExpect(jsonPath("$.errors['composition.waistHipRatio'].code").value("DecimalMax"))
+				.andExpect(jsonPath("$.errors['composition.fatTrunkKilos'].code").value("Digits"));
 		verifyNoInteractions(service);
 	}
 }

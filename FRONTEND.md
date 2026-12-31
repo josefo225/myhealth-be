@@ -55,6 +55,8 @@ RFC 9457 Problem Details. The backend writes only English: **translate by `code`
 | `weight.dateTaken` | 422 | `date` | There is already a weight on that day: offer to edit it |
 | `weight.futureDate` | 422 | `date` | The date is in the future |
 | `weight.dateTooOld` | 422 | `date`, `min` | The date is before 1900-01-01: probably a typing mistake |
+| `weight.fatMissing` | 422 | — | `composition` needs `fatKilos` or `fatPercent` |
+| `weight.partTooHeavy` | 422 | `field`, `max` | That part of `composition` weighs more than the whole body: probably a typing mistake |
 | `goal.notFound` | 404 | `id` | The user has no goal yet |
 | `goal.profileMissing` | 422 | — | Create the profile first |
 | `goal.weightMissing` | 422 | — | Record a weight first |
@@ -86,13 +88,15 @@ Each user has at most one, so its address has no id. After the first login, `GET
 
 ```json
 { "heightCm": 175.5, "birthDate": "1990-05-20", "sex": "MALE", "activityLevel": "LIGHT_MOVEMENT",
-  "version": 0 }
+  "machines": ["INBODY"], "version": 0 }
 ```
 
 - `heightCm`: from 100 to 250, with up to 1 decimal. The user must be 18 or older.
 - `sex`: `MALE` or `FEMALE`. Explain that it is only for the calorie formula and the health limits.
 - `activityLevel` describes daily life **without exercise**. Say it clearly in the form: exercise is
   recorded apart, and counting it here would count it twice.
+- `machines`: the machines the user has (see *Machines*). Required, and it can be empty: then ask only for the
+  weight. Removing one only hides it from the form; its history stays.
 
 | `activityLevel` | Example |
 |---|---|
@@ -107,17 +111,65 @@ At most one per day. Past days are accepted (from 1900-01-01), future ones aren'
 
 | Endpoint | What it does |
 |---|---|
-| `GET /weights` | Newest first. Optional `from` and `to` (dates, both included) |
+| `GET /weights` | Newest first. Optional `from` and `to` (dates, both included), and `onlyWithComposition=true` for only the days with a machine |
 | `GET /weights/{id}` | One weight |
 | `POST /weights` | Creates it (201) |
-| `PUT /weights/{id}` | Changes the date and the kilos, with `version` |
+| `PUT /weights/{id}` | Changes everything, with `version`. **Without `composition`, the machine's values are removed** |
 | `DELETE /weights/{id}` | Really deletes it (204): ask the user to confirm |
 
 ```json
-{ "id": 1, "date": "2026-01-05", "kilos": 80.55, "version": 0 }
+{ "id": 1, "date": "2026-01-05", "kilos": 80.00, "bmi": 26.1,
+  "composition": {
+    "machine": "INBODY", "fatKilos": 16.10, "fatPercent": null, "fatFreeKilos": 63.90, "waterLiters": 46.20,
+    "proteinKilos": 13.40, "mineralKilos": 4.31, "muscleKilos": 36.00, "visceralFatLevel": 7.0, "restingKcal": 1750.50,
+    "waistHipRatio": 0.90, "leanLeftArmKilos": 3.10, "...": "the other arms, legs and trunk",
+    "percents": { "fat": 20.1, "fatFree": 79.9, "water": 57.8, "protein": 16.8, "mineral": 5.4, "muscle": 45.0 },
+    "addsUp": true },
+  "version": 0 }
 ```
 
 - `kilos`: from 30 to 300, with up to 2 decimals.
+- `bmi`: `null` without a profile. Show only the number, never a category.
+- `composition`: `null` when the weight doesn't come from a machine. A value the machine didn't give is `null`.
+
+### The machine's values
+
+**The form:** the user chooses one of their machines, and the form shows the fields of `GET /machines`. The
+weight the machine printed goes in `kilos`, so it is typed only once. If that day already has a weight, open it
+and add the values there.
+
+- Send the fat in `fatKilos` or `fatPercent`. **If `fatPercent` is there, it wins** and `fatKilos` is calculated
+  from it: to correct the kilos by hand, send `fatPercent` empty (`null`).
+- The answer always has `fatKilos`. `fatPercent` is only there when it was typed; for the history use
+  `percents.fat`, which is always there.
+- What was read can be sent back as it is: `percents` and `addsUp` are ignored.
+- Kilos and liters: from 0.1 to 300, with up to 2 decimals, and never more than `kilos`. `fatPercent`: from 1 to
+  75. `visceralFatLevel`: from 1 to 60, with 1 decimal. `restingKcal`: from 500 to 6,000. `waistHipRatio`: from
+  0.5 to 2. An error's field is, for example, `composition.fatKilos`.
+- **Where the weight is:** when `addsUp` is `true`, show water + protein + minerals + fat = weight, with the
+  total. When it is `false`, show the values without a total. The muscle is never a part of that sum: it is
+  already inside the water and the protein.
+- The percent that InBody prints next to each arm and leg is another thing (a comparison with its ideal), so
+  the app doesn't have it.
+- `restingKcal` is only information: it doesn't change the calorie target.
+- **History:** one line per value with all the machines. When a point's `machine` is different from the previous
+  one, mark it: two machines give different numbers, so a jump there may not be a real change.
+
+## Machines
+
+`GET /machines` says which machines exist and the fields of each one, in the order of its printed result. Build
+the form from it, and translate each `name`:
+
+```json
+[ { "machine": "INBODY", "fields": [ { "name": "waterLiters", "required": false },
+                                     { "name": "fatKilos", "required": true } ] } ]
+```
+
+- `INBODY`, `SMARTBODY` and `OTHER` (a smart scale at home, or any other one).
+- `OTHER` has both `fatKilos` and `fatPercent`, not marked as required: the user fills in at least one.
+- The order of this list never changes, but the order of `machines` in the profile can: show the user's machines
+  in the order of this list.
+- The list is the same for every user and only changes with a new version of the backend.
 
 ## Goals
 

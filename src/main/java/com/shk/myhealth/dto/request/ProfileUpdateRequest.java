@@ -2,9 +2,11 @@ package com.shk.myhealth.dto.request;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
 
 import com.shk.myhealth.config.Limits;
 import com.shk.myhealth.entity.ActivityLevel;
+import com.shk.myhealth.entity.Machine;
 import com.shk.myhealth.entity.Sex;
 
 import jakarta.validation.constraints.DecimalMax;
@@ -19,5 +21,6 @@ public record ProfileUpdateRequest(
 		@NotNull LocalDate birthDate,
 		@NotNull Sex sex,
 		@NotNull ActivityLevel activityLevel,
+		@NotNull Set<Machine> machines,
 		@NotNull Long version) {
 }

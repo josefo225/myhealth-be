@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,7 @@ import com.shk.myhealth.dto.request.ProfileCreateRequest;
 import com.shk.myhealth.dto.request.ProfileUpdateRequest;
 import com.shk.myhealth.dto.response.ProfileResponse;
 import com.shk.myhealth.entity.ActivityLevel;
+import com.shk.myhealth.entity.Machine;
 import com.shk.myhealth.entity.Profile;
 import com.shk.myhealth.entity.Sex;
 
@@ -26,12 +29,13 @@ class ProfileMapperTest {
 	@Test
 	void createRequestToEntityAndResponse() {
 		Profile profile = mapper.toEntity(
-				new ProfileCreateRequest(HEIGHT, BIRTH_DATE, Sex.FEMALE, ActivityLevel.ON_YOUR_FEET));
+				new ProfileCreateRequest(HEIGHT, BIRTH_DATE, Sex.FEMALE, ActivityLevel.ON_YOUR_FEET, Set.of(Machine.INBODY)));
 
 		assertThat(profile.getId()).isNull();
 		assertThat(profile.getUserId()).isNull();
 		assertThat(mapper.toResponse(profile))
-				.isEqualTo(new ProfileResponse(HEIGHT, BIRTH_DATE, Sex.FEMALE, ActivityLevel.ON_YOUR_FEET, 0));
+				.isEqualTo(new ProfileResponse(HEIGHT, BIRTH_DATE, Sex.FEMALE, ActivityLevel.ON_YOUR_FEET,
+						Set.of(Machine.INBODY), 0));
 	}
 
 	@Test
@@ -41,12 +45,15 @@ class ProfileMapperTest {
 		profile.setId(1L);
 		profile.setUserId(userId);
 		profile.setVersion(3);
+		profile.setMachines(new HashSet<>(Set.of(Machine.INBODY)));
 
-		mapper.update(new ProfileUpdateRequest(HEIGHT, BIRTH_DATE, Sex.MALE, ActivityLevel.PHYSICAL_WORK, 9L), profile);
+		mapper.update(new ProfileUpdateRequest(HEIGHT, BIRTH_DATE, Sex.MALE, ActivityLevel.PHYSICAL_WORK,
+				Set.of(Machine.SMARTBODY), 9L), profile);
 
 		assertThat(profile.getId()).isEqualTo(1L);
 		assertThat(profile.getUserId()).isEqualTo(userId);
 		assertThat(mapper.toResponse(profile))
-				.isEqualTo(new ProfileResponse(HEIGHT, BIRTH_DATE, Sex.MALE, ActivityLevel.PHYSICAL_WORK, 3));
+				.isEqualTo(new ProfileResponse(HEIGHT, BIRTH_DATE, Sex.MALE, ActivityLevel.PHYSICAL_WORK,
+						Set.of(Machine.SMARTBODY), 3));
 	}
 }
