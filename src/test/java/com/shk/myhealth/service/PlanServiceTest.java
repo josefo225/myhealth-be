@@ -7,16 +7,20 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -24,38 +28,50 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import com.shk.myhealth.config.CurrentUser;
 import com.shk.myhealth.dto.request.PlanDayRequest;
 import com.shk.myhealth.dto.request.PlanDayRequest.PlanMealRequest;
+import com.shk.myhealth.dto.request.PlanExerciseRequest;
 import com.shk.myhealth.dto.request.PlanItemRequest;
 import com.shk.myhealth.dto.response.PlanDayResponse;
+import com.shk.myhealth.dto.response.PlanResponse;
+import com.shk.myhealth.entity.Exercise;
 import com.shk.myhealth.entity.Food;
 import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.FoodUnit;
+import com.shk.myhealth.entity.Goal;
 import com.shk.myhealth.entity.IngredientPortion;
 import com.shk.myhealth.entity.Meal;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.PlanDay;
+import com.shk.myhealth.entity.PlanExercise;
 import com.shk.myhealth.entity.PlanItem;
 import com.shk.myhealth.entity.Portion;
+import com.shk.myhealth.entity.Profile;
 import com.shk.myhealth.entity.Recipe;
+import com.shk.myhealth.entity.Weight;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.mapper.PlanMapper;
 import com.shk.myhealth.repository.FoodRepository;
+import com.shk.myhealth.repository.GoalRepository;
 import com.shk.myhealth.repository.MealRepository;
 import com.shk.myhealth.repository.PlanDayRepository;
+import com.shk.myhealth.repository.ProfileRepository;
 import com.shk.myhealth.repository.RecipeRepository;
+import com.shk.myhealth.repository.WeightRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PlanServiceTest {
 
 	private static final UUID USER_ID = UUID.randomUUID();
+	private static final PlanExercise RUN = new PlanExercise(Exercise.RUNNING, "KMH_10", 30);
+	private static final PlanExercise STROLL = new PlanExercise(Exercise.WALKING, "SLOW", 1);
 
 	private final Meal breakfast = meal(1L, "BREAKFAST");
 	private final Meal lunch = meal(2L, "LUNCH");
@@ -67,6 +83,8 @@ class PlanServiceTest {
 	private final Recipe toast = recipe(7L, "Toast");
 	private final Recipe soup = recipe(8L, "Soup");
 
+	@Captor
+	private ArgumentCaptor<PlanDay> saved;
 	@Mock
 	private PlanDayRepository repository;
 	@Mock
@@ -75,15 +93,24 @@ class PlanServiceTest {
 	private FoodRepository foodRepository;
 	@Mock
 	private RecipeRepository recipeRepository;
-	@Spy
-	private PlanMapper mapper = Mappers.getMapper(PlanMapper.class);
+	@Mock
+	private ProfileRepository profileRepository;
+	@Mock
+	private WeightRepository weightRepository;
+	@Mock
+	private GoalRepository goalRepository;
 	@Mock
 	private CurrentUser currentUser;
-	@InjectMocks
 	private PlanService service;
 
 	@BeforeEach
 	void setUp() {
+		service = new PlanService(repository, mealRepository, profileRepository, weightRepository, goalRepository,
+				new PlanItems(foodRepository, recipeRepository, currentUser), Mappers.getMapper(PlanMapper.class),
+				currentUser);
+		Profile profile = new Profile();
+		profile.setBirthDate(LocalDate.now(ZoneOffset.UTC).minusYears(30));
+		lenient().when(profileRepository.findByUserId(USER_ID)).thenReturn(Optional.of(profile));
 		lenient().when(currentUser.id()).thenReturn(USER_ID);
 		lenient().when(mealRepository.findByUserIdOrderByPosition(USER_ID)).thenReturn(List.of(breakfast, lunch));
 		lenient().when(foodRepository.findByUserIdAndIdIn(eq(USER_ID), any())).thenAnswer(call -> {
@@ -116,7 +143,7 @@ class PlanServiceTest {
 	@Test
 	void theFirstSaveOfADayCreatesIt() {
 		PlanDayResponse day = service.save(DayOfWeek.MONDAY, new PlanDayRequest(List.of(
-				meal(2L, servings(7L, "0.5")), meal(1L, portion(5L, "1 SLICE", "1.5"), amount(6L, "10"))), null));
+				meal(2L, servings(7L, "0.5")), meal(1L, portion(5L, "1 SLICE", "1.5"), amount(6L, "10"))), List.of(), null));
 
 		// The meals come in their order, not in the one of the request.
 		assertThat(day.meals()).extracting(meal -> meal.items().size()).containsExactly(2, 1);
@@ -150,7 +177,7 @@ class PlanServiceTest {
 	void aSaveReplacesTheCompleteDayWhichCanBeEmpty() {
 		PlanDay tuesday = found(tuesday());
 
-		assertThat(service.save(DayOfWeek.TUESDAY, new PlanDayRequest(List.of(), 3L)).total().kcal())
+		assertThat(service.save(DayOfWeek.TUESDAY, new PlanDayRequest(List.of(), List.of(), 3L)).total().kcal())
 				.isEqualByComparingTo("0");
 		assertThat(tuesday.getItems()).isEmpty();
 	}
@@ -171,7 +198,7 @@ class PlanServiceTest {
 		Stream.of(toast, soup).forEach(recipe -> recipe.setActive(false));
 
 		PlanDayResponse day = service.save(DayOfWeek.TUESDAY, new PlanDayRequest(
-				List.of(meal(1L, servings(7L, "2")), meal(2L, amount(5L, "1"))), 3L));
+				List.of(meal(1L, servings(7L, "2")), meal(2L, amount(5L, "1"))), List.of(), 3L));
 		assertThat(day.meals().get(0).items().get(0).recipe().active()).isFalse();
 
 		assertRejected("plan.foodHidden", Map.of("foodId", 6L, "foodName", "Butter"), meal(1L, amount(6L, "1")));
@@ -215,15 +242,149 @@ class PlanServiceTest {
 		assertRejected("plan.profileMissing", Map.of(), meal(1L));
 	}
 
+	@Test
+	void theExercisesUseTheLastWeight() {
+		weighs("80.00");
+		Goal goal = new Goal();
+		goal.setTargetKcal(1950);
+		when(goalRepository.findFirstByUserIdOrderByStartDateDesc(USER_ID)).thenReturn(Optional.of(goal));
+		PlanDay tuesday = tuesday();
+		// (2.8 - 1) x 80 / 60 = 2.4 for each one, and 332 for running
+		tuesday.setExercises(List.of(STROLL, STROLL, RUN));
+		when(repository.findByUserId(USER_ID)).thenReturn(List.of(tuesday));
+
+		PlanResponse plan = service.get();
+
+		assertThat(plan).extracting(PlanResponse::targetKcal, PlanResponse::kilos, PlanResponse::weightDate,
+				PlanResponse::outsideStudyAge)
+				.containsExactly(1950, new BigDecimal("80.00"), LocalDate.of(2026, 1, 5), false);
+		PlanDayResponse day = plan.days().get(1);
+		assertThat(day.exercises()).extracting(PlanDayResponse.DayExercise::kcal).containsExactly(2, 2, 332);
+		// 336.8, rounded at the end. The food doesn't change.
+		assertThat(day.exerciseKcal()).isEqualTo(337);
+		assertThat(day.total().kcal()).isEqualByComparingTo("420");
+		assertThat(plan.days().get(0).exerciseKcal()).isZero();
+	}
+
+	@Test
+	void withoutAWeightTheExercisesHaveNoCalories() {
+		PlanDay tuesday = tuesday();
+		tuesday.setExercises(List.of(RUN));
+		when(repository.findByUserId(USER_ID)).thenReturn(List.of(tuesday));
+
+		PlanResponse plan = service.get();
+
+		assertThat(plan).extracting(PlanResponse::targetKcal, PlanResponse::kilos, PlanResponse::weightDate)
+				.containsOnlyNulls();
+		assertThat(plan.days().get(1).exercises())
+				.containsExactly(new PlanDayResponse.DayExercise(Exercise.RUNNING, "KMH_10", 30, null));
+		assertThat(plan.days().get(1).exerciseKcal()).isNull();
+	}
+
+	@Test
+	void theExercisesAreSavedInOrderAndCanBeRepeated() {
+		weighs("80.00");
+		PlanDay tuesday = found(tuesday());
+		PlanExerciseRequest run = new PlanExerciseRequest(Exercise.RUNNING, "KMH_10", 30);
+		PlanExerciseRequest stroll = new PlanExerciseRequest(Exercise.WALKING, "SLOW", 1);
+
+		PlanDayResponse day = service.save(DayOfWeek.TUESDAY,
+				new PlanDayRequest(List.of(), List.of(run, stroll, run), 3L));
+
+		assertThat(tuesday.getExercises()).containsExactly(RUN, STROLL, RUN);
+		assertThat(day.exerciseKcal()).isEqualTo(666);
+		assertThatThrownBy(() -> service.save(DayOfWeek.TUESDAY,
+				new PlanDayRequest(List.of(), List.of(new PlanExerciseRequest(Exercise.WALKING, "KMH_10", 30)), 3L)))
+				.isInstanceOf(BusinessRuleException.class).extracting("code", "args")
+				.containsExactly("exercise.levelUnknown", Map.of("exercise", Exercise.WALKING));
+	}
+
+	@Test
+	void aCopyReplacesTheOtherDays() {
+		PlanDay tuesday = found(tuesday());
+		tuesday.setExercises(List.of(RUN));
+		// The amount it had before the portion changed.
+		PlanItem slice = new PlanItem(breakfast,
+				new FoodAmount(bread, new BigDecimal("25"), new IngredientPortion("1 slice", BigDecimal.ONE)), null, null);
+		tuesday.getItems().add(slice);
+		PlanDay friday = found(day(DayOfWeek.FRIDAY, new PlanItem(lunch, null, soup, BigDecimal.ONE)));
+		friday.getExercises().add(STROLL);
+
+		service.copy(DayOfWeek.TUESDAY, Set.of(DayOfWeek.FRIDAY, DayOfWeek.MONDAY));
+
+		// In the order of the week. Monday was never saved.
+		verify(repository, times(2)).saveAndFlush(saved.capture());
+		assertThat(saved.getAllValues()).extracting(PlanDay::getDay).containsExactly(DayOfWeek.MONDAY, DayOfWeek.FRIDAY);
+		assertThat(saved.getAllValues()).allSatisfy(day -> {
+			assertThat(day.getUserId()).isEqualTo(USER_ID);
+			assertThat(day.getItems()).isEqualTo(tuesday.getItems()).contains(slice);
+			assertThat(day.getExercises()).containsExactly(RUN);
+		});
+	}
+
+	@Test
+	void copyingADayNeverSavedEmptiesTheOther() {
+		PlanDay tuesday = found(tuesday());
+		tuesday.getExercises().add(RUN);
+
+		service.copy(DayOfWeek.MONDAY, Set.of(DayOfWeek.TUESDAY));
+
+		assertThat(tuesday.getItems()).isEmpty();
+		assertThat(tuesday.getExercises()).isEmpty();
+	}
+
+	@Test
+	void whatIsHiddenIsOnlyCopiedToADayThatHasIt() {
+		found(tuesday());
+		found(day(DayOfWeek.FRIDAY, tuesday().getItems().toArray(PlanItem[]::new)));
+		found(day(DayOfWeek.SATURDAY, tuesday().getItems().get(0)));
+
+		bread.setActive(false);
+		assertCopyRejected("plan.foodHidden", Map.of("foodId", 5L, "foodName", "Bread"), DayOfWeek.MONDAY);
+		toast.setActive(false);
+		assertCopyRejected("plan.recipeHidden", Map.of("recipeId", 7L, "recipeName", "Toast"), DayOfWeek.SATURDAY);
+		verify(repository, never()).saveAndFlush(any());
+
+		service.copy(DayOfWeek.TUESDAY, Set.of(DayOfWeek.FRIDAY));
+		verify(repository).saveAndFlush(any());
+	}
+
+	@Test
+	void aDayCanNotBeCopiedToItself() {
+		assertCopyRejected("plan.sameDay", Map.of("day", DayOfWeek.TUESDAY), DayOfWeek.MONDAY, DayOfWeek.TUESDAY);
+	}
+
+	/** From Tuesday. */
+	private void assertCopyRejected(String code, Map<String, Object> args, DayOfWeek... targets) {
+		assertThatThrownBy(() -> service.copy(DayOfWeek.TUESDAY, Set.of(targets)))
+				.isInstanceOf(BusinessRuleException.class).extracting("code", "args").containsExactly(code, args);
+	}
+
+	private void weighs(String kilos) {
+		Weight weight = new Weight();
+		weight.setKilos(new BigDecimal(kilos));
+		weight.setDate(LocalDate.of(2026, 1, 5));
+		when(weightRepository.findFirstByUserIdOrderByDateDesc(USER_ID)).thenReturn(Optional.of(weight));
+	}
+
+	private static PlanDay day(DayOfWeek name, PlanItem... items) {
+		PlanDay day = new PlanDay();
+		day.setId(2L);
+		day.setUserId(USER_ID);
+		day.setDay(name);
+		day.setItems(new ArrayList<>(List.of(items)));
+		return day;
+	}
+
 	private void assertConflict(DayOfWeek day, Long version) {
-		assertThatThrownBy(() -> service.save(day, new PlanDayRequest(List.of(), version)))
+		assertThatThrownBy(() -> service.save(day, new PlanDayRequest(List.of(), List.of(), version)))
 				.isInstanceOf(ObjectOptimisticLockingFailureException.class);
 		verify(repository, never()).saveAndFlush(any());
 	}
 
 	/** In a day that has nothing hidden: Wednesday was never saved. */
 	private void assertRejected(String code, Map<String, Object> args, PlanMealRequest... meals) {
-		assertThatThrownBy(() -> service.save(DayOfWeek.WEDNESDAY, new PlanDayRequest(List.of(meals), null)))
+		assertThatThrownBy(() -> service.save(DayOfWeek.WEDNESDAY, new PlanDayRequest(List.of(meals), List.of(), null)))
 				.isInstanceOf(BusinessRuleException.class).extracting("code", "args").containsExactly(code, args);
 		verify(repository, never()).saveAndFlush(argThat(day -> day.getDay() == DayOfWeek.WEDNESDAY));
 	}

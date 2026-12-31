@@ -47,6 +47,17 @@ final class CalorieCalculator {
 				.divide(BigDecimal.valueOf(60), MathContext.DECIMAL64);
 	}
 
+	/** The Compendium's METs are for ages 19 to 59: outside them, the calories of an exercise are less reliable. */
+	static boolean outsideStudyAge(Profile profile, LocalDate date) {
+		int age = Period.between(profile.getBirthDate(), date).getYears();
+		return age < Limits.MIN_COMPENDIUM_AGE || age > Limits.MAX_COMPENDIUM_AGE;
+	}
+
+	/** For the response. */
+	static int rounded(BigDecimal kcal) {
+		return kcal.setScale(0, RoundingMode.HALF_UP).intValueExact();
+	}
+
 	/** The lowest daily calories that are safe, whatever the user burns. */
 	static int minTarget(Sex sex) {
 		return sex == Sex.MALE ? Limits.MIN_TARGET_KCAL_MALE : Limits.MIN_TARGET_KCAL_FEMALE;

@@ -31,11 +31,16 @@ final class FoodAmounts {
 		if (food == null) {
 			throw new BusinessRuleException("food.unknown", "The food doesn't exist", Map.of("foodId", request.foodId()));
 		}
+		checkHidden(resource, food, present);
+		return request.portion() == null ? new FoodAmount(food, request.amount(), null)
+				: withPortion(resource, food, request.portion());
+	}
+
+	/** @param present see {@link #create} */
+	static void checkHidden(String resource, Food food, boolean present) {
 		if (!food.isActive() && !present) {
 			throw new BusinessRuleException(resource + ".foodHidden", "A hidden food can't be added", args(food));
 		}
-		return request.portion() == null ? new FoodAmount(food, request.amount(), null)
-				: withPortion(resource, food, request.portion());
 	}
 
 	/** The amount comes from the food's portion as it is now. */

@@ -4,14 +4,18 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.util.List;
 
+import com.shk.myhealth.entity.Exercise;
 import com.shk.myhealth.entity.IngredientPortion;
 import com.shk.myhealth.entity.Nutrients;
 
 /**
- * @param meals   all the user's meals, in order, also the empty ones
- * @param version {@code null} when the day was never saved
+ * @param meals        all the user's meals, in order, also the empty ones
+ * @param total        of the meals, never with the exercises
+ * @param exerciseKcal {@code null} when the user has no weight
+ * @param version      {@code null} when the day was never saved
  */
-public record PlanDayResponse(DayOfWeek day, List<PlanMeal> meals, Nutrients total, Long version) {
+public record PlanDayResponse(DayOfWeek day, List<PlanMeal> meals, Nutrients total, List<DayExercise> exercises,
+		Integer exerciseKcal, Long version) {
 
 	public record PlanMeal(Long id, String name, List<Item> items, Nutrients total) {
 	}
@@ -24,6 +28,10 @@ public record PlanDayResponse(DayOfWeek day, List<PlanMeal> meals, Nutrients tot
 	 */
 	public record Item(RecipeResponse.IngredientFood food, BigDecimal amount, IngredientPortion portion, ItemRecipe recipe,
 			BigDecimal servings, Nutrients nutrients) {
+	}
+
+	/** @param kcal without the energy of resting; {@code null} when the user has no weight */
+	public record DayExercise(Exercise exercise, String level, int minutes, Integer kcal) {
 	}
 
 	/** @param active {@code false} = hidden */

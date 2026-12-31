@@ -1,16 +1,13 @@
 package com.shk.myhealth.service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.Period;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.shk.myhealth.config.CurrentUser;
-import com.shk.myhealth.config.Limits;
 import com.shk.myhealth.dto.response.ExerciseEstimateResponse;
 import com.shk.myhealth.entity.Exercise;
 import com.shk.myhealth.entity.Profile;
@@ -37,8 +34,7 @@ public class ExerciseService {
 
 	/** @param date the day of the exercise, for the weight and the age */
 	public ExerciseEstimateResponse estimate(Exercise exercise, String levelName, int minutes, LocalDate date) {
-		Exercise.Level level = exercise.findLevel(levelName).orElseThrow(() -> new BusinessRuleException(
-				"exercise.levelUnknown", "The exercise doesn't have that level", Map.of("exercise", exercise)));
+		Exercise.Level level = level(exercise, levelName);
 		DateRules.check("exercise", date);
 		Profile profile = profileRepository.findByUserId(currentUser.id()).orElseThrow(
 				() -> new BusinessRuleException("exercise.profileMissing", "The user has no profile yet", Map.of()));
@@ -47,9 +43,13 @@ public class ExerciseService {
 				.orElseThrow(() -> new BusinessRuleException("exercise.weightMissing",
 						"The user has no weight up to " + date, Map.of("date", date)));
 		BigDecimal kcal = CalorieCalculator.exercise(level.met(), weight.getKilos(), minutes);
-		int age = Period.between(profile.getBirthDate(), date).getYears();
 		return new ExerciseEstimateResponse(exercise, level.name(), minutes, date,
-				kcal.setScale(0, RoundingMode.HALF_UP).intValueExact(), weight.getKilos(), weight.getDate(),
-				age < Limits.MIN_COMPENDIUM_AGE || age > Limits.MAX_COMPENDIUM_AGE);
+				CalorieCalculator.rounded(kcal), weight.getKilos(), weight.getDate(),
+				CalorieCalculator.outsideStudyAge(profile, date));
+	}
+
+	static Exercise.Level level(Exercise exercise, String name) {
+		return exercise.findLevel(name).orElseThrow(() -> new BusinessRuleException("exercise.levelUnknown",
+				"The exercise doesn't have that level", Map.of("exercise", exercise)));
 	}
 }

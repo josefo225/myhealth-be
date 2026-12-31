@@ -1026,7 +1026,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"meals\": [\n    {\n      \"mealId\": 1,\n      \"items\": [\n        {\n          \"foodId\": 1,\n          \"amount\": 60\n        },\n        {\n          \"recipeId\": 1,\n          \"servings\": 0.5\n        }\n      ]\n    }\n  ],\n  \"version\": null\n}"
+              "raw": "{\n  \"meals\": [\n    {\n      \"mealId\": 1,\n      \"items\": [\n        {\n          \"foodId\": 1,\n          \"amount\": 60\n        },\n        {\n          \"recipeId\": 1,\n          \"servings\": 0.5\n        }\n      ]\n    }\n  ],\n  \"exercises\": [\n    {\n      \"exercise\": \"RUNNING\",\n      \"level\": \"KMH_10\",\n      \"minutes\": 30\n    }\n  ],\n  \"version\": null\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/plan/MONDAY",
@@ -1036,6 +1036,33 @@
               "path": [
                 "plan",
                 "MONDAY"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Copy a day",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": [\n    \"TUESDAY\",\n    \"FRIDAY\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/plan/MONDAY/copy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "plan",
+                "MONDAY",
+                "copy"
               ]
             }
           }

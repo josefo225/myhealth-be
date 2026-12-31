@@ -245,3 +245,21 @@ CREATE TABLE plan_item (
     PRIMARY KEY (plan_day_id, position)
 );
 CREATE INDEX ix_plan_item_food ON plan_item (food_id);
+
+CREATE TYPE exercise AS ENUM (
+    'WALKING', 'HIKING', 'RUNNING', 'CYCLING', 'STATIONARY_BIKE',
+    'ELLIPTICAL', 'ROWING_MACHINE', 'STAIR_MACHINE', 'STRENGTH_TRAINING', 'BODYWEIGHT_EXERCISES',
+    'CIRCUIT_TRAINING', 'HIIT', 'JUMP_ROPE', 'AEROBICS', 'ZUMBA',
+    'PILATES', 'YOGA', 'STRETCHING', 'SWIMMING', 'SOCCER',
+    'BASKETBALL', 'TENNIS', 'BOXING'
+);
+
+-- The exercises of each day of the plan. Their levels are in the code, with their METs.
+CREATE TABLE plan_exercise (
+    plan_day_id  BIGINT       NOT NULL REFERENCES plan_day (id),
+    position     INTEGER      NOT NULL,
+    exercise     exercise     NOT NULL,
+    level        VARCHAR(50)  NOT NULL,
+    minutes      INTEGER      NOT NULL,
+    PRIMARY KEY (plan_day_id, position)
+);

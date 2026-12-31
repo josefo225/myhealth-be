@@ -187,6 +187,11 @@ something different, this file wins.
   an ingredient) and recipes (servings, also half). It follows the rules of the recipes: its values are never
   saved, portions are calculated again when their day is saved, and what is hidden can only stay in the
   day that has it. The rules of a food in a recipe or in the plan are in `FoodAmounts`.
+- **Exercises of the plan:** up to 10 a day, in order, each with its activity, level and minutes. Their calories use the
+  last weight and are never saved; without a weight there are none. The target of the goal is shown next to them,
+  never added or subtracted, because it doesn't include exercise.
+- **Copying a day of the plan** replaces the complete days chosen, whatever their version, or none of them if there is an
+  error. The amounts kept from the portions are copied as they are.
 - **Meals:** four for each user (breakfast, lunch, dinner and snack), saved as data (`meal`) and created with the profile.
   The user can't change them yet. Without a profile there are no meals, so there is no plan.
 - **Past days don't change.** A day copies the plan the first time it is opened, and a confirmed food saves

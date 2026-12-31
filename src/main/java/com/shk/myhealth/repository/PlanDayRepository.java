@@ -15,7 +15,8 @@ public interface PlanDayRepository extends JpaRepository<PlanDay, Long> {
 	@EntityGraph(attributePaths = "items")
 	List<PlanDay> findByUserId(UUID userId);
 
-	@EntityGraph(attributePaths = "items")
+	/** Everything in one query, so another save in the middle can't mix two versions of the day. */
+	@EntityGraph(attributePaths = { "items", "exercises" })
 	Optional<PlanDay> findByUserIdAndDay(UUID userId, DayOfWeek day);
 
 	/** Whether the user's plan has that food in some meal. */

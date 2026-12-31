@@ -66,6 +66,8 @@ public final class Limits {
 	public static final int MAX_MEAL_ITEMS = 30;
 	public static final String MIN_PLAN_SERVINGS = "0.1";
 	public static final String MAX_PLAN_SERVINGS = "100";
+	/** In a day of the weekly plan. */
+	public static final int MAX_PLAN_EXERCISES = 10;
 
 	/** The ages of the Compendium of Physical Activities: outside them the calories are less reliable. */
 	public static final int MIN_COMPENDIUM_AGE = 19;
