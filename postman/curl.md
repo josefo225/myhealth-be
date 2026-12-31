@@ -48,3 +48,21 @@ curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/weigh
 # Delete a weight
 curl -H "Authorization: Bearer $TOKEN" -X DELETE http://localhost:8083/api/v1/weights/1
 ```
+
+## Goals
+
+```bash
+# Suggest a target; saves nothing (type: LOSE, MAINTAIN, GAIN; gramsPerWeek optional, never with MAINTAIN)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/goals/suggestion?type=LOSE&gramsPerWeek=250"
+
+# Create a goal that starts today (or replace today's)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/goals \
+  -H "Content-Type: application/json" \
+  -d "{\"type\": \"LOSE\", \"gramsPerWeek\": 250, \"targetKcal\": 2310, \"startDate\": \"$(date +%F)\"}"
+
+# Get the current goal
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/goals/current
+
+# List goals, newest first (all optional: page, size, sort)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/goals?page=0&size=20&sort=startDate,desc"
+```
