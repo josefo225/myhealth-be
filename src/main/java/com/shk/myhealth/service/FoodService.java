@@ -1,7 +1,6 @@
 package com.shk.myhealth.service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +28,7 @@ import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.FoodMapper;
 import com.shk.myhealth.repository.FoodRepository;
+import com.shk.myhealth.repository.RecipeRepository;
 
 /** The current user's foods. Their names can't repeat, ignoring case and accents, hidden ones included. */
 @Service
@@ -39,11 +39,14 @@ public class FoodService {
 	private static final BigDecimal HUNDRED = new BigDecimal("100");
 
 	private final FoodRepository foodRepository;
+	private final RecipeRepository recipeRepository;
 	private final FoodMapper foodMapper;
 	private final CurrentUser currentUser;
 
-	public FoodService(FoodRepository foodRepository, FoodMapper foodMapper, CurrentUser currentUser) {
+	public FoodService(FoodRepository foodRepository, RecipeRepository recipeRepository, FoodMapper foodMapper,
+			CurrentUser currentUser) {
 		this.foodRepository = foodRepository;
+		this.recipeRepository = recipeRepository;
 		this.foodMapper = foodMapper;
 		this.currentUser = currentUser;
 	}
@@ -99,6 +102,7 @@ public class FoodService {
 		checkVersion(food, request.version());
 		if (food.getFdcId() == null) {
 			checkValues(request.unit(), request.amount(), request.nutrients());
+			checkUnit(food, request.unit());
 		} else if (!sameValues(food, request)) {
 			throw new BusinessRuleException("food.usdaValues",
 					"In a food of the USDA, only the name and the portions can change", Map.of());
@@ -135,7 +139,7 @@ public class FoodService {
 	}
 
 	private FoodResponse toResponse(Food food) {
-		return foodMapper.toResponse(food, per100(food.getAmount(), food.getNutrients()),
+		return foodMapper.toResponse(food, NutrientCalculator.rounded(NutrientCalculator.of(food, HUNDRED)),
 				food.getFdcId() == null ? null : new FoodResponse.UsdaSource(food.getFdcId(), food.getUsdaName()));
 	}
 
@@ -151,6 +155,15 @@ public class FoodService {
 	private static void checkVersion(Food food, long version) {
 		if (food.getVersion() != version) {
 			throw new ObjectOptimisticLockingFailureException(Food.class, food.getId());
+		}
+	}
+
+	/** The amounts of a recipe are in the food's unit: 60 g would become 60 ml. */
+	private void checkUnit(Food food, FoodUnit unit) {
+		if (food.getUnit() != unit
+				&& recipeRepository.existsByUserIdAndIngredientsFoodId(currentUser.id(), food.getId())) {
+			throw new BusinessRuleException("food.unitInUse", "The unit can't change: some recipe has this food",
+					Map.of("unit", food.getUnit()));
 		}
 	}
 
@@ -187,16 +200,6 @@ public class FoodService {
 		return food.getUnit() == request.unit() && food.getAmount().compareTo(request.amount()) == 0
 				&& saved.kcal().compareTo(sent.kcal()) == 0 && saved.proteinGrams().compareTo(sent.proteinGrams()) == 0
 				&& saved.carbsGrams().compareTo(sent.carbsGrams()) == 0 && saved.fatGrams().compareTo(sent.fatGrams()) == 0;
-	}
-
-	/** The values for 100 g or 100 ml, with 1 decimal. */
-	private static Nutrients per100(BigDecimal amount, Nutrients nutrients) {
-		return new Nutrients(per100(amount, nutrients.kcal()), per100(amount, nutrients.proteinGrams()),
-				per100(amount, nutrients.carbsGrams()), per100(amount, nutrients.fatGrams()));
-	}
-
-	private static BigDecimal per100(BigDecimal amount, BigDecimal value) {
-		return value.multiply(HUNDRED).divide(amount, 1, RoundingMode.HALF_UP);
 	}
 
 	private static String cut(String text, int max) {

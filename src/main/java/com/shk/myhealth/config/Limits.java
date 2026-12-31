@@ -55,6 +55,13 @@ public final class Limits {
 	public static final String MIN_PORTION_AMOUNT = "0.1";
 	public static final String MAX_PORTION_AMOUNT = "5000";
 
+	/** Recipes. An ingredient typed in grams or ml has the limits of a portion. */
+	public static final int MAX_RECIPE_NAME = 200;
+	public static final int MAX_SERVINGS = 100;
+	public static final int MAX_INGREDIENTS = 50;
+	public static final String MIN_PORTION_QUANTITY = "0.1";
+	public static final String MAX_PORTION_QUANTITY = "100";
+
 	/** Only catches typing mistakes (e.g. the year 0206). */
 	public static final LocalDate OLDEST_DATE = LocalDate.of(1900, 1, 1);
 
