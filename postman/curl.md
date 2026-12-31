@@ -169,6 +169,16 @@ curl -H "Authorization: Bearer $TOKEN" -X PATCH http://localhost:8083/api/v1/rec
   -H "Content-Type: application/json" -d '{"active": false, "version": 1}'
 ```
 
+## Exercises
+
+```bash
+# List the exercises with their levels
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/exercises
+
+# Estimate the calories (saves nothing; needs a profile and a weight up to that date)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/exercises/estimate?exercise=RUNNING&level=KMH_10&minutes=30&date=2026-01-10"
+```
+
 ## Goals
 
 ```bash

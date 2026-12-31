@@ -1,6 +1,7 @@
 package com.shk.myhealth.service;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.Period;
@@ -38,6 +39,12 @@ final class CalorieCalculator {
 	/** Kcal burned in a day without exercise: resting and daily movement. */
 	static BigDecimal burned(Profile profile, BigDecimal kilos, LocalDate today) {
 		return resting(profile, kilos, today).multiply(profile.getActivityLevel().getFactor());
+	}
+
+	/** Kcal burned with an exercise, not rounded. Its MET includes resting, which is already in the day: so MET - 1. */
+	static BigDecimal exercise(BigDecimal met, BigDecimal kilos, int minutes) {
+		return met.subtract(BigDecimal.ONE).multiply(kilos).multiply(BigDecimal.valueOf(minutes))
+				.divide(BigDecimal.valueOf(60), MathContext.DECIMAL64);
 	}
 
 	/** The lowest daily calories that are safe, whatever the user burns. */

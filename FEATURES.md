@@ -46,12 +46,10 @@ week, together with the weight, if the diet needs a change.
       secret: only in an environment variable, never in the repository.
 - [x] **Recipes:** a dish made of several foods, with its number of servings. Its calories and nutrients
       are calculated from the ingredients. It is planned and recorded by servings, like any other food.
-- [ ] **Exercises:** about 20 common activities, with their intensity (MET) from the Compendium of
+- [x] **Exercises:** 23 common activities with their levels, each one with its intensity (MET) from the Compendium of
       Physical Activities. Calories are estimated from the MET, the minutes and the weight. Strength
       training is one of them, recorded by minutes. The Compendium asks to be cited and not to have its
       values changed.
-      - To decide: the rest of the list (it includes at least walking, running, cycling and strength
-        training), and how the speed or effort is chosen.
 - [ ] **Weekly plan:** one plan that repeats every week, from Monday to Sunday: the meals (foods, recipes
       and portions) and the exercises of each day. Four meals, saved as data for each user: breakfast,
       lunch, dinner and snack.

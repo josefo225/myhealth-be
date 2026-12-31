@@ -20,6 +20,9 @@ public interface WeightRepository extends JpaRepository<Weight, Long>, JpaSpecif
 
 	Optional<Weight> findFirstByUserIdOrderByDateDesc(UUID userId);
 
+	/** The last weight up to that day, included. */
+	Optional<Weight> findFirstByUserIdAndDateLessThanEqualOrderByDateDesc(UUID userId, LocalDate date);
+
 	boolean existsByUserIdAndDate(UUID userId, LocalDate date);
 
 	boolean existsByUserIdAndDateAndIdNot(UUID userId, LocalDate date, Long id);
