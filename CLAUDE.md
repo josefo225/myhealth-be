@@ -160,6 +160,16 @@ something different, this file wins.
   the frontend knows the translated names.
 - **The list of strength exercises** comes complete, without pages or a `name` filter, because the frontend searches by the
   translated names. That is why a user can have up to 200 own ones, hidden ones too.
+- **The strength session:** one per day, today or in the past. An exercise is only once in a session: its history has one entry
+  per session, and a set can always be added. A session can be a copy of another one: the sets start as not done.
+- **Only the done sets count,** and warm-up sets don't count in the volume or the best set, but the session and the history
+  show them with their mark. The volume is kilos × repetitions, without the body weight, and the kilos of a dumbbell are
+  the printed ones. The best set has most kilos, then most repetitions or seconds. Nothing of this is saved.
+- **The last time** of an exercise is the last session with some done set of it, and its history has only those. The list of
+  sessions has all of them.
+- **In the gym the connection is bad,** so repeating a request of a session is always harmless. The sets of one exercise are
+  saved together with the version of that exercise, so two exercises never conflict. Every change locks the session
+  (`StrengthSessionService.find`) and raises its version, which only deleting it checks.
 - **Foods** come from the USDA's FoodData Central (public domain) or are added by the user. A food chosen
   from the USDA is saved here, so the app doesn't depend on that service to show past days. Each food
   has calories, protein, carbohydrates and fat.

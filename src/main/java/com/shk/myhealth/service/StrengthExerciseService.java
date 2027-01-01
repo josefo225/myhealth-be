@@ -1,5 +1,7 @@
 package com.shk.myhealth.service;
 
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -22,6 +24,8 @@ import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.StrengthExerciseMapper;
 import com.shk.myhealth.repository.OwnStrengthExerciseRepository;
+import com.shk.myhealth.repository.StrengthLastUse;
+import com.shk.myhealth.repository.StrengthSessionExerciseRepository;
 
 /**
  * The fixed strength exercises and the current user's own ones. The names of the own ones can't repeat, ignoring case
@@ -34,21 +38,31 @@ public class StrengthExerciseService {
 	private static final Logger log = LoggerFactory.getLogger(StrengthExerciseService.class);
 
 	private final OwnStrengthExerciseRepository ownRepository;
+	private final StrengthSessionExerciseRepository sessionExerciseRepository;
 	private final StrengthExerciseMapper mapper;
 	private final CurrentUser currentUser;
 
-	public StrengthExerciseService(OwnStrengthExerciseRepository ownRepository, StrengthExerciseMapper mapper,
+	public StrengthExerciseService(OwnStrengthExerciseRepository ownRepository,
+			StrengthSessionExerciseRepository sessionExerciseRepository, StrengthExerciseMapper mapper,
 			CurrentUser currentUser) {
 		this.ownRepository = ownRepository;
+		this.sessionExerciseRepository = sessionExerciseRepository;
 		this.mapper = mapper;
 		this.currentUser = currentUser;
 	}
 
 	/** All of them, without pages: the frontend searches by the translated names, so it needs the complete list. */
 	public StrengthExerciseListResponse list() {
+		// By the code of a fixed one, or by the id of an own one.
+		Map<Object, LocalDate> lastUses = new HashMap<>();
+		for (StrengthLastUse use : sessionExerciseRepository.findLastUses(currentUser.id())) {
+			lastUses.put(use.getExercise() != null ? use.getExercise() : use.getOwnExerciseId(), use.getDate());
+		}
 		return new StrengthExerciseListResponse(
-				Stream.of(StrengthExercise.values()).map(StrengthExerciseListResponse.Fixed::new).toList(),
-				ownRepository.findByUserIdOrderByName(currentUser.id()).stream().map(mapper::toResponse).toList());
+				Stream.of(StrengthExercise.values()).map(
+						exercise -> new StrengthExerciseListResponse.Fixed(exercise, lastUses.get(exercise))).toList(),
+				ownRepository.findByUserIdOrderByName(currentUser.id()).stream().map(
+						own -> new StrengthExerciseListResponse.Own(own, lastUses.get(own.getId()))).toList());
 	}
 
 	@Transactional
@@ -69,6 +83,10 @@ public class StrengthExerciseService {
 	public OwnStrengthExerciseResponse update(Long id, StrengthExerciseUpdateRequest request) {
 		OwnStrengthExercise exercise = find(id, request.version());
 		checkNameFree(request.name(), id);
+		if (request.type() != exercise.getType() && sessionExerciseRepository.existsByOwnExerciseId(id)) {
+			throw new BusinessRuleException("strengthExercise.typeInUse",
+					"The type can't change: some session has this exercise", Map.of("type", exercise.getType()));
+		}
 		mapper.update(request, exercise);
 		// Flushes so the response carries the new version.
 		OwnStrengthExerciseResponse response = mapper.toResponse(ownRepository.saveAndFlush(exercise));

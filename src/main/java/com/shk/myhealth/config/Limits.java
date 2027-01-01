@@ -87,6 +87,12 @@ public final class Limits {
 	/** The strength exercises that a user adds, hidden ones too. They are all sent together, so they need a limit. */
 	public static final int MAX_OWN_STRENGTH_EXERCISES = 200;
 	public static final int MAX_STRENGTH_EXERCISE_NAME = 100;
+	/** A strength session and its sets: they only catch typing mistakes. */
+	public static final int MAX_SESSION_EXERCISES = 30;
+	public static final int MAX_SETS = 20;
+	public static final String MAX_SET_KILOS = "500";
+	public static final int MAX_REPETITIONS = 200;
+	public static final int MAX_SET_SECONDS = 3600;
 
 	/** Only catches typing mistakes (e.g. the year 0206). */
 	public static final LocalDate OLDEST_DATE = LocalDate.of(1900, 1, 1);
