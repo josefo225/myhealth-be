@@ -23,6 +23,8 @@ import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
@@ -36,6 +38,7 @@ import com.shk.myhealth.dto.request.GoalCreateRequest;
 import com.shk.myhealth.dto.response.BalanceDayResponse;
 import com.shk.myhealth.dto.response.BalanceDayResponse.Note;
 import com.shk.myhealth.dto.response.BalanceLatestResponse;
+import com.shk.myhealth.dto.response.BalanceLatestResponse.NoTarget;
 import com.shk.myhealth.dto.response.BalanceWeekDetailResponse;
 import com.shk.myhealth.dto.response.BalanceWeekResponse;
 import com.shk.myhealth.dto.response.BalanceWeekResponse.Missing;
@@ -498,6 +501,7 @@ class BalanceServiceTest {
 		assertThat(latest.week().result().weeks()).isEmpty();
 		assertThat(latest.week().real()).isNull();
 		assertThat(latest.target()).isNull();
+		assertThat(latest.noTarget()).isEqualTo(NoTarget.NOT_ENOUGH_DATA);
 		assertThat(latest.goal()).isNotNull();
 	}
 
@@ -514,6 +518,7 @@ class BalanceServiceTest {
 		assertThat(latest.week().real().burnedKcal()).isEqualTo(2550);
 		assertThat(latest.goal()).isNull();
 		assertThat(latest.target()).isNull();
+		assertThat(latest.noTarget()).isEqualTo(NoTarget.NO_GOAL);
 
 		// A new one has no result yet, but the real burned already gives its target.
 		goal(THIS_MONDAY, GoalType.LOSE, 500, 2200);
@@ -642,6 +647,36 @@ class BalanceServiceTest {
 		goal(TODAY.plusDays(1), GoalType.LOSE, 500, 2300);
 
 		assertThat(service.latest(TODAY).target()).isNull();
+		assertThat(service.latest(TODAY).noTarget()).isEqualTo(NoTarget.GOAL_STARTS_LATER);
+	}
+
+	@Test
+	void aVeryFastChangeHasNoTarget() {
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2050);
+		week(1, 7, "2000", "80");
+		week(0, 7, "2000", "78");
+
+		BalanceLatestResponse latest = service.latest(TODAY);
+
+		// 2 kg in a week, mostly water: 2000 + 1.1 × 2000 = 4200 isn't what he burns. The numbers are still there.
+		assertThat(latest.target()).isNull();
+		assertThat(latest.noTarget()).isEqualTo(NoTarget.TOO_FAST);
+		assertThat(latest.week().result().status()).isEqualTo(Status.FASTER);
+		assertThat(latest.week().real()).isEqualTo(new Real(-2000, 2000, 4200, List.of(MONDAY.minusWeeks(1), MONDAY)));
+	}
+
+	/** 900 g per week is the limit, and it is included. */
+	@ParameterizedTest
+	@CsvSource({ "79.1, true", "79.099, false", "80.9, true", "80.901, false" })
+	void theFastestChangeWithATarget(String kilos, boolean hasTarget) {
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2050);
+		week(1, 7, "2000", "80");
+		week(0, 7, "2000", kilos);
+
+		BalanceLatestResponse latest = service.latest(TODAY);
+
+		assertThat(latest.target() != null).isEqualTo(hasTarget);
+		assertThat(latest.noTarget()).isEqualTo(hasTarget ? null : NoTarget.TOO_FAST);
 	}
 
 	private void assertAccepted(BalanceLatestResponse latest) {

@@ -820,7 +820,8 @@ in the list:
                       "weeks": ["2025-12-15", "2025-12-29", "2026-01-05"] } },
   "goal": { "type": "LOSE", "gramsPerWeek": 500, "targetKcal": 2050, "countsFrom": "2025-12-01" },
   "target": { "suggested": true, "targetKcal": 1730, "differenceKcal": -320, "minTargetKcal": 1580, "limited": false,
-              "expectedGramsPerWeek": -500 } }
+              "expectedGramsPerWeek": -500 },
+  "noTarget": null }
 ```
 
 **`result`** compares the change in the average weight with the goal the week had. It is calculated every time, so
@@ -859,8 +860,14 @@ week). It doesn't use the goal, so it can exist when `result` has no data yet, a
 without enough data. `eatenKcal` is the average of the averages of those weeks, so it isn't the `eaten.kcal` of the week.
 It isn't `burnedKcal` of the week either: that one is the estimate. Food that wasn't recorded makes it lower.
 
-**`target`** is the target for the current goal with the real burned. It is `null` without a goal, without `real`, or when
-the current goal starts after `today`.
+**`target`** is the target for the current goal with the real burned. When it is `null`, `noTarget` says why:
+
+| `noTarget` | What to say |
+|---|---|
+| `NO_GOAL` | Choose a goal first |
+| `GOAL_STARTS_LATER` | The current goal starts after `today` (for example after a trip) |
+| `NOT_ENOUGH_DATA` | `week.real` is `null`. `week.result.missing` says why, except with `NO_GOAL` or `NEW_GOAL`: then look at `week.weights` and `week.countedDays` |
+| `TOO_FAST` | The weight changes more than 900 g per week, up or down. "The change is too fast to calculate a target. At the start of a diet, much of it is water. Wait for more weeks". `result` and `real` are the usual ones, but don't present `real.burnedKcal` as what the user burns |
 
 - **Offer it only when `suggested` is `true`:** it is 100 kcal or more from the current one (`differenceKcal`, negative =
   eat less). It can also be `true` when the result is `ON_TRACK`, because the user doesn't eat what the target says.
@@ -872,7 +879,8 @@ the current goal starts after `today`.
   `POST /goals`, which always accepts it: it is never below `minTargetKcal`. Only if the weight or the profile changed in the
   meantime it can give `goal.targetTooLow`: load it again. Don't replace the target with the one of `GET /goals/suggestion`.
 - **`limited`**: a limit changed the number. Explain it with `expectedGramsPerWeek`, as in the goals. If the goal is to lose
-  and it is 0 or more, say that no weight loss is expected with it.
+  and it is 0 or more, say that no weight loss is expected with it. When that speed is far from the goal's, suggest also
+  checking the activity level in the profile: if it is too high, the lowest target is too.
 - **When `suggested` is `false`,** don't offer a change:
   - `limited` is `false`: "Your target fits what you really burn".
   - `limited` is `true`: "Your target is already close to the limit. With it, expect about 240 g per week instead of 500".

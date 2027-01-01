@@ -83,7 +83,7 @@ class BalanceControllerTest {
 	void theLastCompleteWeekHasTheResultAndTheTarget() throws Exception {
 		when(service.latest(TODAY)).thenReturn(new BalanceLatestResponse(WEEK,
 				new BalanceLatestResponse.CurrentGoal(GoalType.LOSE, 500, 1900, MONDAY),
-				new BalanceLatestResponse.Target(true, 1710, -190, 1590, false, -500)));
+				new BalanceLatestResponse.Target(true, 1710, -190, 1590, false, -500), null));
 
 		mockMvc.perform(get("/api/v1/balance/latest?today=2026-01-14")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.week.result.status").value("SLOWER"))

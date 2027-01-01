@@ -242,6 +242,8 @@ something different, this file wins.
 - **New target:** the one for the current goal with the real burned, only suggested from 100 kcal of difference with the current
   one, also when the week is on track. It is never below the lowest one that the goal accepts, which uses the estimate
   (`GoalService.lowestTarget`), so the user can always accept it. The balance never saves it.
+  When the weight changes more than 900 g per week, up or down, there is no target: much of it can be water, so the real
+  burned isn't reliable. The result of the week stays the same.
 - **Strength training** counts for calories only by its minutes, because the Compendium doesn't use kilos.
   Its sets, repetitions and kilos are recorded to see the progress.
 - **The backend calculates, the frontend displays.** Any exception needs the owner's approval.

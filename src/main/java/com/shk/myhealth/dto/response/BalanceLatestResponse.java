@@ -7,10 +7,16 @@ import com.shk.myhealth.entity.GoalType;
 /**
  * The last complete week, and the target for the current goal.
  *
- * @param goal   the current one; {@code null} without one
- * @param target {@code null} without a goal, or without the real burned calories of the week
+ * @param goal     the current one; {@code null} without one
+ * @param target   {@code null} when it can't be calculated
+ * @param noTarget why there is no target; {@code null} when there is one
  */
-public record BalanceLatestResponse(BalanceWeekResponse week, CurrentGoal goal, Target target) {
+public record BalanceLatestResponse(BalanceWeekResponse week, CurrentGoal goal, Target target, NoTarget noTarget) {
+
+	/** {@code TOO_FAST}: the weight changes faster than the health limit, so the real burned calories aren't reliable. */
+	public enum NoTarget {
+		NO_GOAL, GOAL_STARTS_LATER, NOT_ENOUGH_DATA, TOO_FAST
+	}
 
 	/**
 	 * @param gramsPerWeek {@code null} to maintain

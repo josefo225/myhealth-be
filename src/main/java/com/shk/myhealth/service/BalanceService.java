@@ -26,9 +26,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.shk.myhealth.config.CurrentUser;
+import com.shk.myhealth.config.Limits;
 import com.shk.myhealth.dto.response.BalanceDayResponse;
 import com.shk.myhealth.dto.response.BalanceDayResponse.Note;
 import com.shk.myhealth.dto.response.BalanceLatestResponse;
+import com.shk.myhealth.dto.response.BalanceLatestResponse.NoTarget;
 import com.shk.myhealth.dto.response.BalanceWeekDetailResponse;
 import com.shk.myhealth.dto.response.BalanceWeekResponse;
 import com.shk.myhealth.entity.DayEntry;
@@ -139,15 +141,27 @@ public class BalanceService {
 		NavigableMap<LocalDate, Goal> goals = goals();
 		BalanceWeekResponse week = week(daysForResults(monday, monday, today, goals), today, goals);
 		if (goals.isEmpty()) {
-			return new BalanceLatestResponse(week, null, null);
+			return new BalanceLatestResponse(week, null, null, NoTarget.NO_GOAL);
 		}
 		Goal goal = goals.lastEntry().getValue();
-		// A goal that starts later (after a trip) can't be replaced yet.
-		boolean noTarget = week.real() == null || goal.getStartDate().isAfter(today);
+		NoTarget noTarget = noTarget(goal, week.real(), today);
 		return new BalanceLatestResponse(week,
 				new BalanceLatestResponse.CurrentGoal(goal.getType(), goal.getGramsPerWeek(), goal.getTargetKcal(),
 						WeekResultCalculator.countsFrom(goals, goal.getStartDate())),
-				noTarget ? null : target(goal, week.real()));
+				noTarget == null ? target(goal, week.real()) : null, noTarget);
+	}
+
+	/** {@code null} when the target can be calculated. */
+	private static NoTarget noTarget(Goal goal, BalanceWeekResponse.Real real, LocalDate today) {
+		// After a trip: it can't be replaced yet.
+		if (goal.getStartDate().isAfter(today)) {
+			return NoTarget.GOAL_STARTS_LATER;
+		}
+		if (real == null) {
+			return NoTarget.NOT_ENOUGH_DATA;
+		}
+		// So fast, much of the change can be water (for example at the start of a diet), and not calories.
+		return Math.abs(real.gramsPerWeek()) > Limits.MAX_GRAMS_PER_WEEK ? NoTarget.TOO_FAST : null;
 	}
 
 	/** Never below what the goal accepts, so the user can always choose it. */
