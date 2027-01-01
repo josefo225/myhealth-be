@@ -24,7 +24,6 @@ import com.shk.myhealth.dto.request.DayAnswerRequest;
 import com.shk.myhealth.dto.request.DayAnswersRequest;
 import com.shk.myhealth.dto.request.DayItemCreateRequest;
 import com.shk.myhealth.dto.request.IngredientRequest;
-import com.shk.myhealth.dto.request.PlanItemRequest;
 import com.shk.myhealth.dto.response.DayResponse;
 import com.shk.myhealth.entity.DayAmount;
 import com.shk.myhealth.entity.DayItem;
@@ -139,12 +138,8 @@ public class DayService {
 			throw new BusinessRuleException("day.tooManyItems", "The meal has too many added items",
 					Map.of("max", Limits.MAX_ADDED_ITEMS));
 		}
-		PlanItemRequest chosen = request.item();
-		PlanItems.Available available = planItems.load(
-				Stream.ofNullable(chosen.foodId()).collect(Collectors.toSet()),
-				Stream.ofNullable(chosen.recipeId()).collect(Collectors.toSet()));
 		DayItem item = create(day,
-				PlanItems.create("day", meal, chosen, available, foodIds(items), recipeIds(items), Map.of()));
+				planItems.item("day", meal, request.item(), foodIds(items), recipeIds(items)));
 		confirm(item, item.getPlanned());
 		item.setPlanned(null);
 		log.info("Day item added: id={}", dayItemRepository.save(item).getId());

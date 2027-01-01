@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
@@ -39,13 +40,18 @@ class PlanItems {
 		this.currentUser = currentUser;
 	}
 
-	record Available(Map<Long, Food> foods, Map<Long, Recipe> recipes) {
+	private record Available(Map<Long, Food> foods, Map<Long, Recipe> recipes) {
 	}
 
 	/**
-	 * Loads the foods and recipes of those days, always with two queries. Hibernate then finds them in the session,
-	 * instead of asking for them in small groups.
+	 * Loads those foods and recipes, always with two queries. Hibernate then finds them in the session, instead of asking
+	 * for them in small groups.
 	 */
+	void load(Set<Long> foodIds, Set<Long> recipeIds) {
+		find(foodIds, recipeIds);
+	}
+
+	/** The same with the ones of those days. */
 	void load(Collection<PlanDay> days) {
 		load(days.stream().flatMap(day -> foodIds(day).stream()).collect(Collectors.toSet()),
 				days.stream().flatMap(day -> recipeIds(day).stream()).collect(Collectors.toSet()));
@@ -68,7 +74,7 @@ class PlanItems {
 	/** @param planDay before the change: what it has can stay, also hidden */
 	List<PlanItem> items(List<PlanMealRequest> requests, List<Meal> meals, PlanDay planDay) {
 		List<PlanItemRequest> all = requests.stream().flatMap(meal -> meal.items().stream()).toList();
-		Available available = load(
+		Available available = find(
 				all.stream().map(PlanItemRequest::foodId).filter(Objects::nonNull).collect(Collectors.toSet()),
 				all.stream().map(PlanItemRequest::recipeId).filter(Objects::nonNull).collect(Collectors.toSet()));
 		Set<Long> currentFoods = foodIds(planDay);
@@ -90,18 +96,27 @@ class PlanItems {
 		return items;
 	}
 
+	/**
+	 * One item that isn't in the plan, with the same rules.
+	 *
+	 * @param resource       start of the error codes
+	 * @param currentFoods   the ones the day already has, which can also be hidden
+	 * @param currentRecipes the same
+	 */
+	PlanItem item(String resource, Meal meal, PlanItemRequest request, Set<Long> currentFoods,
+			Set<Long> currentRecipes) {
+		Available available = find(Stream.ofNullable(request.foodId()).collect(Collectors.toSet()),
+				Stream.ofNullable(request.recipeId()).collect(Collectors.toSet()));
+		return create(resource, meal, request, available, currentFoods, currentRecipes, Map.of());
+	}
+
 	static Meal meal(List<Meal> meals, Long id) {
 		return meals.stream().filter(option -> option.getId().equals(id)).findFirst().orElseThrow(
 				() -> new BusinessRuleException("meal.unknown", "The meal doesn't exist", Map.of("mealId", id)));
 	}
 
-	/**
-	 * @param resource       start of the error codes
-	 * @param currentFoods   the ones the day already has, which can also be hidden
-	 * @param currentRecipes the same
-	 * @param where          where it is in the request, for the errors
-	 */
-	static PlanItem create(String resource, Meal meal, PlanItemRequest item, Available available,
+	/** @param where where it is in the request, for the errors */
+	private static PlanItem create(String resource, Meal meal, PlanItemRequest item, Available available,
 			Set<Long> currentFoods, Set<Long> currentRecipes, Map<String, Object> where) {
 		checkFoodOrRecipe(resource, item, where);
 		if (item.foodId() == null) {
@@ -139,7 +154,7 @@ class PlanItems {
 	}
 
 	/** The user's foods and recipes with those ids, and the foods of the recipes: always two queries. */
-	Available load(Set<Long> foodIds, Set<Long> recipeIds) {
+	private Available find(Set<Long> foodIds, Set<Long> recipeIds) {
 		List<Recipe> recipes = recipeRepository.findByUserIdAndIdIn(currentUser.id(), recipeIds);
 		Set<Long> allFoodIds = new HashSet<>(foodIds);
 		recipes.forEach(recipe -> recipe.getIngredients().forEach(ingredient -> allFoodIds.add(ingredient.food().getId())));
