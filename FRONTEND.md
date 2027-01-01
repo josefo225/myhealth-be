@@ -809,6 +809,8 @@ chart can be missing: `best` is `null` if all were warm-up sets, and `volume` if
   when the first answer arrives, with its `version`. If the first one failed, repeat it before sending anything else.
 - **`409` on the sets or when removing an exercise:** it was changed in another place. Load the session, put the user's last change
   on the sets that come, and offer "Try again". Never send the old list with the new `version`: it would delete the other change.
+  Put the change in the same position. If that set is already like the change, there is nothing to send: it was saved and only
+  its answer was lost. If another place put a different set there, add the user's at the end.
 - **`409` on the order:** an exercise was added or removed in another place. Load the session and let the user move it again. Two orders
   at once don't conflict: the last one stays.
 - **`409` when deleting the session:** something changed since it was loaded, also a set. Load it and ask again.
