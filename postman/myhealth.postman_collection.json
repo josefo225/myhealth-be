@@ -100,6 +100,10 @@
     {
       "key": "recipeId",
       "value": "1"
+    },
+    {
+      "key": "strengthExerciseId",
+      "value": "1"
     }
   ],
   "item": [
@@ -1436,6 +1440,104 @@
                   "value": "2026-01-10",
                   "description": "Never in the future"
                 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Strength exercises",
+      "item": [
+        {
+          "name": "List strength exercises",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/strength-exercises",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "strength-exercises"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create own strength exercise",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Zercher squat\",\n  \"muscleGroup\": \"LEGS\",\n  \"type\": \"WEIGHT\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/strength-exercises",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "strength-exercises"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update own strength exercise",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Zercher squat\",\n  \"muscleGroup\": \"LEGS\",\n  \"type\": \"WEIGHT\",\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/strength-exercises/{{strengthExerciseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "strength-exercises",
+                "{{strengthExerciseId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hide or show own strength exercise",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false,\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/strength-exercises/{{strengthExerciseId}}/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "strength-exercises",
+                "{{strengthExerciseId}}",
+                "active"
               ]
             }
           }

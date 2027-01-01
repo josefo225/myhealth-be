@@ -245,6 +245,25 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/exercises
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/exercises/estimate?exercise=RUNNING&level=KMH_10&minutes=30&date=2026-01-10"
 ```
 
+## Strength exercises
+
+```bash
+# List all of them: the fixed ones and the user's own ones (hidden ones too)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/strength-exercises
+
+# Create an own one
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/strength-exercises \
+  -H "Content-Type: application/json" -d '{"name": "Zercher squat", "muscleGroup": "LEGS", "type": "WEIGHT"}'
+
+# Change an own one (all the fields and the version you loaded)
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/strength-exercises/1 \
+  -H "Content-Type: application/json" -d '{"name": "Front-loaded squat", "muscleGroup": "LEGS", "type": "WEIGHT", "version": 0}'
+
+# Hide an own one (active true shows it again)
+curl -H "Authorization: Bearer $TOKEN" -X PATCH http://localhost:8083/api/v1/strength-exercises/1/active \
+  -H "Content-Type: application/json" -d '{"active": false, "version": 1}'
+```
+
 ## Goals
 
 ```bash
