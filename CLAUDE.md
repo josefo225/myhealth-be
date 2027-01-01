@@ -152,6 +152,14 @@ something different, this file wins.
   The user chooses a level, never types an exact speed, and there are no values between two levels. Each level
   has the MET and the code of the [2024 Adult Compendium](https://pacompendium.com/adult-compendium/), exactly as
   published. Outside its ages (19 to 59, on the day of the exercise) the result is marked (`outsideStudyAge`).
+- **Strength exercises** aren't the activities of `Exercise`: they have sets, never calories. There is a fixed list of 50 in the
+  code (`StrengthExercise`), the same for every user, and each user adds their own ones (`OwnStrengthExercise`). Each has a
+  muscle group and a type, which says what a set records: kilos and repetitions, only repetitions (body weight) or seconds.
+- **The own strength exercises** can be renamed and hidden, never deleted. Names can't repeat, ignoring case and accents, like
+  the foods. The type can't change once some session has the exercise. An own one can have the name of a fixed one: only
+  the frontend knows the translated names.
+- **The list of strength exercises** comes complete, without pages or a `name` filter, because the frontend searches by the
+  translated names. That is why a user can have up to 200 own ones, hidden ones too.
 - **Foods** come from the USDA's FoodData Central (public domain) or are added by the user. A food chosen
   from the USDA is saved here, so the app doesn't depend on that service to show past days. Each food
   has calories, protein, carbohydrates and fat.

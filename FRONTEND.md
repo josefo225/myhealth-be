@@ -119,6 +119,9 @@ RFC 9457 Problem Details. The backend writes only English: **translate by `code`
 | `exercise.dateTooOld` | 422 | `date`, `min` | The date is before 1900-01-01: probably a typing mistake |
 | `exercise.profileMissing` | 422 | — | Create the profile first |
 | `exercise.weightMissing` | 422 | `date` | There is no weight up to that date: record one first |
+| `strengthExercise.notFound` | 404 | `id` | It doesn't exist or belongs to another user |
+| `strengthExercise.nameTaken` | 422 | `id`, `name`, `active` | The user already has an own strength exercise with that name (ignoring case and accents). If `active` is `false` it is hidden: offer to show it again |
+| `strengthExercise.tooMany` | 422 | `max` | The user already has `max` own ones, hidden ones too: offer to rename one that isn't used |
 | `goal.notFound` | 404 | `id` | The user has no goal yet |
 | `goal.profileMissing` | 422 | — | Create the profile first |
 | `goal.weightMissing` | 422 | — | Record a weight first |
@@ -675,6 +678,51 @@ the backend.
 | `BASKETBALL` | `CASUAL`: Without a game<br>`GAME`: A game |
 | `TENNIS` | `DOUBLES`: Two against two<br>`SINGLES`: One against one |
 | `BOXING` | `PUNCHING_BAG`: Punching bag<br>`SPARRING`: Against another person |
+
+## Strength exercises
+
+The exercises of the strength sessions (bench press, squat...). **They aren't the ones of *Exercises*,** which are
+activities with minutes and calories for the plan and the daily record. These never have calories.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /strength-exercises` | All of them: the 50 fixed ones and the user's own ones. Without pages or filters |
+| `POST /strength-exercises` | Creates an own one (201) |
+| `PUT /strength-exercises/{id}` | Changes an own one: its name, group and type |
+| `PATCH /strength-exercises/{id}/active` | Hides an own one or shows it again: `{ "active": false, "version": 0 }`. They are never deleted |
+
+```json
+{ "fixed": [ { "exercise": "BENCH_PRESS", "muscleGroup": "CHEST", "type": "WEIGHT" } ],
+  "own": [ { "id": 1, "name": "Zercher squat", "muscleGroup": "LEGS", "type": "WEIGHT", "active": true, "version": 0 } ] }
+```
+
+To create one: `{ "name": "Zercher squat", "muscleGroup": "LEGS", "type": "WEIGHT" }`. To change it, the same with its
+`version`. Both answer with the own one, as in the list.
+
+- **`type`** is what each set records: `WEIGHT` kilos and repetitions, `BODY_WEIGHT` only repetitions, `TIME` seconds.
+- **`fixed`** comes in the order to show it, group by group, and is the same for every user. Translate `exercise` with the
+  table below, and `muscleGroup`: both come in every exercise, so the groups don't need another request.
+- **`own`** has the names as the user typed them, also the hidden ones (`active: false`): show those only in the page to
+  manage them. They come by name: mix them with the fixed ones of their group, in the order of the user's language.
+- **The search is in the frontend,** because only it knows the translated names. Ignore case and accents. The list is always
+  complete and small (the user can have up to 200 own ones), so one request is enough for the search, the groups and
+  the page of the own ones.
+- **The names of the own ones don't repeat,** hidden ones too. But the backend doesn't know the translated names, so it accepts
+  an own one with the name of a fixed one. Before saving, compare the name with the fixed ones, and offer the fixed one if
+  it is the same: with two, the history would be split.
+- The name has up to 100 characters. Two equal requests at once: the second one can give `conflict.data`.
+- **The type can change for now.** When the sessions arrive, it won't change once some session has the exercise.
+
+| `muscleGroup` | `exercise` |
+|---|---|
+| `CHEST` | `BENCH_PRESS`: Bench press<br>`INCLINE_BENCH_PRESS`: Incline bench press<br>`DUMBBELL_BENCH_PRESS`: Dumbbell bench press<br>`INCLINE_DUMBBELL_PRESS`: Incline dumbbell press<br>`CHEST_PRESS_MACHINE`: Chest press machine<br>`CABLE_FLY`: Cable fly<br>`PUSH_UP`: Push-up (`BODY_WEIGHT`)<br>`DIP`: Dip (`BODY_WEIGHT`) |
+| `BACK` | `DEADLIFT`: Deadlift<br>`BARBELL_ROW`: Barbell row<br>`DUMBBELL_ROW`: Dumbbell row<br>`SEATED_CABLE_ROW`: Seated cable row<br>`LAT_PULLDOWN`: Lat pulldown<br>`T_BAR_ROW`: T-bar row<br>`PULL_UP`: Pull-up (`BODY_WEIGHT`)<br>`CHIN_UP`: Chin-up (`BODY_WEIGHT`)<br>`BACK_EXTENSION`: Back extension (`BODY_WEIGHT`) |
+| `LEGS` | `SQUAT`: Squat<br>`FRONT_SQUAT`: Front squat<br>`LEG_PRESS`: Leg press<br>`HACK_SQUAT`: Hack squat<br>`ROMANIAN_DEADLIFT`: Romanian deadlift<br>`LUNGE`: Lunge<br>`BULGARIAN_SPLIT_SQUAT`: Bulgarian split squat<br>`LEG_EXTENSION`: Leg extension<br>`LEG_CURL`: Leg curl<br>`HIP_THRUST`: Hip thrust<br>`STANDING_CALF_RAISE`: Standing calf raise<br>`SEATED_CALF_RAISE`: Seated calf raise<br>`HIP_ABDUCTION_MACHINE`: Hip abduction machine |
+| `SHOULDERS` | `OVERHEAD_PRESS`: Overhead press<br>`DUMBBELL_SHOULDER_PRESS`: Dumbbell shoulder press<br>`SHOULDER_PRESS_MACHINE`: Shoulder press machine<br>`LATERAL_RAISE`: Lateral raise<br>`FRONT_RAISE`: Front raise<br>`REAR_DELT_FLY`: Rear delt fly<br>`FACE_PULL`: Face pull |
+| `ARMS` | `BARBELL_CURL`: Barbell curl<br>`DUMBBELL_CURL`: Dumbbell curl<br>`HAMMER_CURL`: Hammer curl<br>`PREACHER_CURL`: Preacher curl<br>`TRICEPS_PUSHDOWN`: Triceps pushdown<br>`OVERHEAD_TRICEPS_EXTENSION`: Overhead triceps extension<br>`SKULL_CRUSHER`: Skull crusher<br>`CLOSE_GRIP_BENCH_PRESS`: Close-grip bench press |
+| `CORE` | `CABLE_CRUNCH`: Cable crunch<br>`CRUNCH`: Crunch (`BODY_WEIGHT`)<br>`HANGING_LEG_RAISE`: Hanging leg raise (`BODY_WEIGHT`)<br>`PLANK`: Plank (`TIME`)<br>`SIDE_PLANK`: Side plank (`TIME`) |
+
+Without a mark, the type is `WEIGHT`. The fixed ones never change their type.
 
 ## Goals
 

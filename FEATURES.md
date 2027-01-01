@@ -63,8 +63,10 @@ week, together with the weight, if the diet needs a change.
       suggests a new target from the real average burned. Numbers and a comparison, never medical advice.
 - [ ] **Strength log:** the exercises of a strength session (bench press, squat...) with the repetitions
       and kilos of each set, so the history doesn't depend on a gym app. The volume is calculated. A list
-      of about 50 gym exercises, and the user can add their own.
-      - To decide: exercises without weight or by time, and if the weekly plan includes the routine.
+      of 50 gym exercises, and the user can add their own. An exercise can be with weight, with the body weight or by
+      time. The weekly plan doesn't include the routine.
+      - Done: the exercises, the fixed ones and the user's own ones.
+      - Missing: the sessions with their sets, the volume and the history of each exercise.
 - [ ] **A package for the clients of other services** (no change for the user): `UsdaClient` and `UsdaFood` move from
       `service/` to `client/usda/`. The client is the facade: it hides the USDA's JSON, and the services only see
       its methods and `UsdaFood`. `UsdaFoodService` stays in `service/`. The list of packages in `CLAUDE.md`
