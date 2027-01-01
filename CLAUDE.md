@@ -229,7 +229,19 @@ something different, this file wins.
 - **Weekly result:** on track, slower than the goal, faster than the goal or not enough data. When the goal
   is to maintain: on track, losing, gaining or not enough data. It compares the real change in weight
   with the goal, using up to the last 4 weeks. It needs at least 2 weeks with weights and 5 of 7 days
-  that count in each.
+  that count in each. The details (`WeekResultCalculator`):
+  - On track is up to half of the goal's speed away from it, and 150 g at most, both included. To maintain, 150 g up or
+    down. Going in the opposite direction of the goal is slower.
+  - The average weight belongs to the middle of its week, so the time between two weeks is always complete weeks.
+  - They are 4 calendar weeks. One in the middle without enough data is left out, and its time still counts; the last one
+    always needs its data.
+  - Another type or speed restarts it: on a Monday from that week, on another day from the next one. Only other calories
+    don't. The current week has no result, and a week without a goal neither.
+- **Real burned:** the average eaten minus 1.1 kcal for each gram a week of change (it adds when the weight goes down). It doesn't
+  depend on the goal. Each week has the same importance, whatever its days that count.
+- **New target:** the one for the current goal with the real burned, only suggested from 100 kcal of difference with the current
+  one, also when the week is on track. It is never below the lowest one that the goal accepts, which uses the estimate
+  (`GoalService.lowestTarget`), so the user can always accept it. The balance never saves it.
 - **Strength training** counts for calories only by its minutes, because the Compendium doesn't use kilos.
   Its sets, repetitions and kilos are recorded to see the progress.
 - **The backend calculates, the frontend displays.** Any exception needs the owner's approval.

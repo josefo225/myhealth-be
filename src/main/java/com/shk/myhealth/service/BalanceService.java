@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.shk.myhealth.config.CurrentUser;
 import com.shk.myhealth.dto.response.BalanceDayResponse;
 import com.shk.myhealth.dto.response.BalanceDayResponse.Note;
+import com.shk.myhealth.dto.response.BalanceLatestResponse;
 import com.shk.myhealth.dto.response.BalanceWeekDetailResponse;
 import com.shk.myhealth.dto.response.BalanceWeekResponse;
 import com.shk.myhealth.entity.DayEntry;
@@ -56,6 +57,8 @@ import com.shk.myhealth.repository.WeightRepository;
 public class BalanceService {
 
 	private static final int DAYS = 7;
+	/** A smaller difference from the current target isn't suggested. */
+	private static final int MIN_TARGET_CHANGE = 100;
 
 	private final DayRecordRepository dayRecordRepository;
 	private final DayItemRepository dayItemRepository;
@@ -63,17 +66,20 @@ public class BalanceService {
 	private final ProfileRepository profileRepository;
 	private final WeightRepository weightRepository;
 	private final GoalRepository goalRepository;
+	private final GoalService goalService;
 	private final CurrentUser currentUser;
 
 	public BalanceService(DayRecordRepository dayRecordRepository, DayItemRepository dayItemRepository,
 			DayExerciseRepository dayExerciseRepository, ProfileRepository profileRepository,
-			WeightRepository weightRepository, GoalRepository goalRepository, CurrentUser currentUser) {
+			WeightRepository weightRepository, GoalRepository goalRepository, GoalService goalService,
+			CurrentUser currentUser) {
 		this.dayRecordRepository = dayRecordRepository;
 		this.dayItemRepository = dayItemRepository;
 		this.dayExerciseRepository = dayExerciseRepository;
 		this.profileRepository = profileRepository;
 		this.weightRepository = weightRepository;
 		this.goalRepository = goalRepository;
+		this.goalService = goalService;
 		this.currentUser = currentUser;
 	}
 
@@ -92,7 +98,7 @@ public class BalanceService {
 	/** @param today the day of the user's device */
 	public BalanceDayResponse day(LocalDate date, LocalDate today) {
 		check(date, today);
-		return days(date, date, today).getFirst().response();
+		return days(date, date, today, goals()).getFirst().response();
 	}
 
 	/** The weeks from the first day with an answer to the current one, newest first. The empty ones too. */
@@ -105,10 +111,11 @@ public class BalanceService {
 		}
 		int size = (int) Math.min(pageable.getPageSize(), total - pageable.getOffset());
 		LocalDate newest = current.minusWeeks(pageable.getOffset());
-		List<Day> days = days(newest.minusWeeks(size - 1), newest.plusDays(DAYS - 1), today);
+		NavigableMap<LocalDate, Goal> goals = goals();
+		List<Day> days = daysForResults(newest.minusWeeks(size - 1), newest, today, goals);
 		List<BalanceWeekResponse> weeks = new ArrayList<>();
-		for (int end = days.size(); end > 0; end -= DAYS) {
-			weeks.add(week(days.subList(end - DAYS, end), today));
+		for (int i = size; i > 0; i--) {
+			weeks.add(week(days.subList((i - 1) * DAYS, (i - 1 + WeekResultCalculator.WEEKS) * DAYS), today, goals));
 		}
 		return new PageImpl<>(weeks, pageable, total);
 	}
@@ -119,8 +126,38 @@ public class BalanceService {
 			throw new BusinessRuleException("balance.notMonday", "A week starts on Monday: " + monday,
 					Map.of("date", monday, "monday", monday(monday)));
 		}
-		List<Day> days = days(monday, monday.plusDays(DAYS - 1), today);
-		return new BalanceWeekDetailResponse(week(days, today), days.stream().map(Day::response).toList());
+		NavigableMap<LocalDate, Goal> goals = goals();
+		List<Day> days = daysForResults(monday, monday, today, goals);
+		return new BalanceWeekDetailResponse(week(days, today, goals),
+				lastWeek(days).stream().map(Day::response).toList());
+	}
+
+	/** The last complete week, and the target that its real burned calories give for the current goal. */
+	public BalanceLatestResponse latest(LocalDate today) {
+		checkToday(today);
+		LocalDate monday = monday(today).minusWeeks(1);
+		NavigableMap<LocalDate, Goal> goals = goals();
+		BalanceWeekResponse week = week(daysForResults(monday, monday, today, goals), today, goals);
+		if (goals.isEmpty()) {
+			return new BalanceLatestResponse(week, null, null);
+		}
+		Goal goal = goals.lastEntry().getValue();
+		// A goal that starts later (after a trip) can't be replaced yet.
+		boolean noTarget = week.real() == null || goal.getStartDate().isAfter(today);
+		return new BalanceLatestResponse(week,
+				new BalanceLatestResponse.CurrentGoal(goal.getType(), goal.getGramsPerWeek(), goal.getTargetKcal(),
+						WeekResultCalculator.countsFrom(goals, goal.getStartDate())),
+				noTarget ? null : target(goal, week.real()));
+	}
+
+	/** Never below what the goal accepts, so the user can always choose it. */
+	private BalanceLatestResponse.Target target(Goal goal, BalanceWeekResponse.Real real) {
+		int minTarget = goalService.lowestTarget();
+		CalorieCalculator.Suggestion suggestion = CalorieCalculator.suggest(BigDecimal.valueOf(real.burnedKcal()),
+				goal.getType(), goal.getGramsPerWeek(), minTarget);
+		int difference = suggestion.targetKcal() - goal.getTargetKcal();
+		return new BalanceLatestResponse.Target(Math.abs(difference) >= MIN_TARGET_CHANGE, suggestion.targetKcal(),
+				difference, minTarget, suggestion.limited(), suggestion.expectedGramsPerWeek());
 	}
 
 	private static void check(LocalDate date, LocalDate today) {
@@ -153,8 +190,23 @@ public class BalanceService {
 				.filter(date -> date.isBefore(today)).min(LocalDate::compareTo).orElse(today);
 	}
 
+	/** By their start date. */
+	private NavigableMap<LocalDate, Goal> goals() {
+		NavigableMap<LocalDate, Goal> goals = new TreeMap<>();
+		for (Goal goal : goalRepository.findByUserId(currentUser.id())) {
+			goals.put(goal.getStartDate(), goal);
+		}
+		return goals;
+	}
+
+	/** The days of the weeks between those Mondays, and the ones of the weeks before that the first result uses. */
+	private List<Day> daysForResults(LocalDate from, LocalDate to, LocalDate today,
+			NavigableMap<LocalDate, Goal> goals) {
+		return days(from.minusWeeks(WeekResultCalculator.WEEKS - 1), to.plusDays(DAYS - 1), today, goals);
+	}
+
 	/** All the days between those two, both included, always with the same number of queries. */
-	private List<Day> days(LocalDate from, LocalDate to, LocalDate today) {
+	private List<Day> days(LocalDate from, LocalDate to, LocalDate today, NavigableMap<LocalDate, Goal> goals) {
 		UUID userId = currentUser.id();
 		Profile profile = profileRepository.findByUserId(userId).orElseThrow(
 				() -> new BusinessRuleException("balance.profileMissing", "The user has no profile yet", Map.of()));
@@ -169,15 +221,12 @@ public class BalanceService {
 		for (Weight weight : weightRepository.findByUserIdAndDateBetween(userId, from, to)) {
 			kilos.put(weight.getDate(), weight.getKilos());
 		}
-		NavigableMap<LocalDate, Integer> targets = new TreeMap<>();
-		for (Goal goal : goalRepository.findByUserId(userId)) {
-			targets.put(goal.getStartDate(), goal.getTargetKcal());
-		}
 		return from.datesUntil(to.plusDays(1)).map(date -> {
 			DayRecord day = records.get(date);
 			Long id = day == null ? null : day.getId();
+			Goal goal = lastUpTo(goals, date);
 			return day(date, today, profile, day, items.getOrDefault(id, List.of()), exercises.getOrDefault(id, List.of()),
-					kilos, lastUpTo(targets, date));
+					kilos, goal == null ? null : goal.getTargetKcal());
 		}).toList();
 	}
 
@@ -251,23 +300,48 @@ public class BalanceService {
 		return (int) entries.stream().filter(entry -> entry.getStatus() == RecordStatus.PENDING).count();
 	}
 
-	/** @param days the seven */
-	private static BalanceWeekResponse week(List<Day> days, LocalDate today) {
-		List<Day> counted = days.stream().filter(day -> day.response().counts()).toList();
+	private static List<Day> lastWeek(List<Day> days) {
+		return days.subList(days.size() - DAYS, days.size());
+	}
+
+	private static List<Day> counted(List<Day> week) {
+		return week.stream().filter(day -> day.response().counts()).toList();
+	}
+
+	private static WeekResultCalculator.Week toWeek(List<Day> week) {
+		List<Day> counted = counted(week);
+		List<BigDecimal> kilos = week.stream().map(Day::kilos).filter(Objects::nonNull).toList();
+		return new WeekResultCalculator.Week(week.getFirst().response().date(), counted.size(),
+				counted.isEmpty() ? null : average(counted.stream().map(day -> day.eaten().kcal()).toList()),
+				kilos.isEmpty() ? null : average(kilos));
+	}
+
+	/** @param allDays the seven of the week, after the ones of the weeks before that its result uses */
+	private static BalanceWeekResponse week(List<Day> allDays, LocalDate today, NavigableMap<LocalDate, Goal> goals) {
+		List<WeekResultCalculator.Week> weeks = new ArrayList<>();
+		for (int start = 0; start < allDays.size(); start += DAYS) {
+			weeks.add(toWeek(allDays.subList(start, start + DAYS)));
+		}
+		List<Day> days = lastWeek(allDays);
+		List<Day> counted = counted(days);
 		List<Day> withBurned = counted.stream().filter(day -> day.burned() != null).toList();
 		BalanceDayResponse.Eaten eaten = eaten(counted);
 		Integer burned = withBurned.isEmpty() ? null
 				: CalorieCalculator.rounded(average(withBurned.stream().map(Day::burned).toList()));
 		List<BigDecimal> targets = (counted.isEmpty() ? days : counted).stream().map(Day::target)
 				.filter(Objects::nonNull).map(BigDecimal::valueOf).toList();
-		List<BigDecimal> kilos = days.stream().map(Day::kilos).filter(Objects::nonNull).toList();
+		BigDecimal kilos = weeks.getLast().kilos();
 		LocalDate monday = days.getFirst().response().date();
-		return new BalanceWeekResponse(monday, days.getLast().response().date(), monday.equals(monday(today)),
+		boolean inProgress = monday.equals(monday(today));
+		return new BalanceWeekResponse(monday, days.getLast().response().date(), inProgress,
 				counted.size(), withBurned.size(), eaten, burned,
 				burned == null ? null : eaten(withBurned).kcal() - burned,
 				targets.isEmpty() ? null : CalorieCalculator.rounded(average(targets)),
 				days.stream().map(Day::target).distinct().count() > 1,
-				kilos.isEmpty() ? null : average(kilos).setScale(2, RoundingMode.HALF_UP), kilos.size());
+				kilos == null ? null : kilos.setScale(2, RoundingMode.HALF_UP),
+				(int) days.stream().filter(day -> day.kilos() != null).count(),
+				WeekResultCalculator.result(weeks, inProgress, goals),
+				inProgress ? null : WeekResultCalculator.real(weeks));
 	}
 
 	/** The average; {@code null} without days. */

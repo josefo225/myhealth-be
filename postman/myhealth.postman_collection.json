@@ -1678,6 +1678,40 @@
               ]
             }
           }
+        },
+        {
+          "name": "Get the last complete week",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "pm.variables.set('today', new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/balance/latest?today={{today}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "balance",
+                "latest"
+              ],
+              "query": [
+                {
+                  "key": "today",
+                  "value": "{{today}}"
+                }
+              ]
+            }
+          }
         }
       ]
     }

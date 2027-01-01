@@ -81,12 +81,17 @@ public class GoalService {
 				suggestion.expectedGramsPerWeek(), weight.getKilos(), weight.getDate());
 	}
 
+	/** The lowest target that {@link #create} accepts now. */
+	public int lowestTarget() {
+		Profile profile = profile();
+		return CalorieCalculator.lowestTarget(burned(profile, lastWeight()), profile.getSex());
+	}
+
 	/** Saves a new goal, or replaces the one that started the same day. */
 	@Transactional
 	public GoalResponse create(GoalCreateRequest request) {
 		Integer speed = speed(request.type(), request.gramsPerWeek());
-		Profile profile = profile();
-		int minTarget = CalorieCalculator.lowestTarget(burned(profile, lastWeight()), profile.getSex());
+		int minTarget = lowestTarget();
 		if (request.targetKcal() < minTarget) {
 			throw new BusinessRuleException("goal.targetTooLow",
 					"The target can't be below " + minTarget + " kcal", Map.of("min", minTarget));

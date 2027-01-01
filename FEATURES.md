@@ -57,13 +57,10 @@ week, together with the weight, if the diet needs a change.
       portion or the minutes, skips, or adds something not planned. Only what is confirmed counts. The
       active calories of a watch can be typed for each day, the same day or later, and replace the
       estimates of that day. The estimated calories of one exercise can also be corrected.
-- [ ] **Daily balance and weekly comparison:** calories eaten and burned each day. By week: the average
+- [x] **Daily balance and weekly comparison:** calories eaten and burned each day. By week: the average
       eaten and burned, the days not recorded (with a warning), the change in weight and the result: on
       track, slower than the goal, faster than the goal or not enough data. After two weeks of records it
       suggests a new target from the real average burned. Numbers and a comparison, never medical advice.
-      - Done: the balance of each day, and the weeks with their averages and the days that count.
-      - Missing: the result of each week against the goal, and the suggested target.
-      - To decide: the difference from the goal that still counts as on track.
 - [ ] **Strength log:** the exercises of a strength session (bench press, squat...) with the repetitions
       and kilos of each set, so the history doesn't depend on a gym app. The volume is calculated. A list
       of about 50 gym exercises, and the user can add their own.

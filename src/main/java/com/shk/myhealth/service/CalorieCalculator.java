@@ -76,19 +76,29 @@ final class CalorieCalculator {
 	 * @param gramsPerWeek {@code null} to maintain
 	 */
 	static Suggestion suggest(BigDecimal burned, GoalType type, Integer gramsPerWeek, Sex sex) {
+		return suggest(burned, type, gramsPerWeek, minTarget(sex));
+	}
+
+	/** The same, with another lowest target. */
+	static Suggestion suggest(BigDecimal burned, GoalType type, Integer gramsPerWeek, int minTarget) {
 		int change = switch (type) {
 			case LOSE -> -gramsPerWeek;
 			case MAINTAIN -> 0;
 			case GAIN -> gramsPerWeek;
 		};
 		int exact = roundTo10(burned.add(DAILY_KCAL_PER_WEEKLY_GRAM.multiply(BigDecimal.valueOf(change))));
-		int target = Math.clamp(exact, minTarget(sex), Limits.MAX_TARGET_KCAL);
+		int target = Math.clamp(exact, minTarget, Limits.MAX_TARGET_KCAL);
 		if (target == exact) {
 			return new Suggestion(target, false, change);
 		}
 		int expected = roundTo10(BigDecimal.valueOf(target).subtract(burned)
 				.divide(DAILY_KCAL_PER_WEEKLY_GRAM, 4, RoundingMode.HALF_UP));
 		return new Suggestion(target, true, expected);
+	}
+
+	/** Kcal burned a day by someone who eats that and whose weight changes that much. */
+	static BigDecimal realBurned(BigDecimal eaten, int gramsPerWeek) {
+		return eaten.subtract(DAILY_KCAL_PER_WEEKLY_GRAM.multiply(BigDecimal.valueOf(gramsPerWeek)));
 	}
 
 	/** The lowest target a user can choose: the one for the fastest loss, inside the limits. */

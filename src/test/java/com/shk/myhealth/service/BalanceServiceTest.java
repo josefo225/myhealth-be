@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -30,10 +32,15 @@ import org.springframework.data.domain.PageRequest;
 
 import com.shk.myhealth.config.CurrentUser;
 import com.shk.myhealth.config.Limits;
+import com.shk.myhealth.dto.request.GoalCreateRequest;
 import com.shk.myhealth.dto.response.BalanceDayResponse;
 import com.shk.myhealth.dto.response.BalanceDayResponse.Note;
+import com.shk.myhealth.dto.response.BalanceLatestResponse;
 import com.shk.myhealth.dto.response.BalanceWeekDetailResponse;
 import com.shk.myhealth.dto.response.BalanceWeekResponse;
+import com.shk.myhealth.dto.response.BalanceWeekResponse.Missing;
+import com.shk.myhealth.dto.response.BalanceWeekResponse.Real;
+import com.shk.myhealth.dto.response.BalanceWeekResponse.Status;
 import com.shk.myhealth.entity.ActivityLevel;
 import com.shk.myhealth.entity.DayAmount;
 import com.shk.myhealth.entity.DayEntry;
@@ -42,6 +49,7 @@ import com.shk.myhealth.entity.DayItem;
 import com.shk.myhealth.entity.DayRecord;
 import com.shk.myhealth.entity.ExerciseRate;
 import com.shk.myhealth.entity.Goal;
+import com.shk.myhealth.entity.GoalType;
 import com.shk.myhealth.entity.ItemValues;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.Profile;
@@ -49,6 +57,7 @@ import com.shk.myhealth.entity.RecordStatus;
 import com.shk.myhealth.entity.Sex;
 import com.shk.myhealth.entity.Weight;
 import com.shk.myhealth.exception.BusinessRuleException;
+import com.shk.myhealth.mapper.GoalMapper;
 import com.shk.myhealth.repository.DayExerciseRepository;
 import com.shk.myhealth.repository.DayItemRepository;
 import com.shk.myhealth.repository.DayRecordRepository;
@@ -90,16 +99,19 @@ class BalanceServiceTest {
 	private GoalRepository goalRepository;
 	@Mock
 	private CurrentUser currentUser;
+	private GoalService goalService;
 	private BalanceService service;
 
 	@BeforeEach
 	void setUp() {
+		goalService = new GoalService(goalRepository, profileRepository, weightRepository,
+				Mappers.getMapper(GoalMapper.class), currentUser);
 		service = new BalanceService(dayRecordRepository, dayItemRepository, dayExerciseRepository, profileRepository,
-				weightRepository, goalRepository, currentUser);
+				weightRepository, goalRepository, goalService, currentUser);
 		profile.setSex(Sex.MALE);
 		profile.setHeightCm(new BigDecimal("175"));
 		profile.setBirthDate(MONDAY.minusYears(36).minusMonths(6));
-		// Never used: each day has its own level.
+		// Only for the lowest target: each day has its own level.
 		profile.setActivityLevel(ActivityLevel.PHYSICAL_WORK);
 		lenient().when(currentUser.id()).thenReturn(USER_ID);
 		lenient().when(profileRepository.findByUserId(USER_ID)).thenReturn(Optional.of(profile));
@@ -115,6 +127,11 @@ class BalanceServiceTest {
 		lenient().when(weightRepository.findFirstByUserIdAndDateLessThanEqualOrderByDateDesc(eq(USER_ID), any()))
 				.thenAnswer(call -> weights.stream().filter(weight -> !weight.getDate().isAfter(call.getArgument(1)))
 						.max(Comparator.comparing(Weight::getDate)));
+		lenient().when(weightRepository.findFirstByUserIdOrderByDateDesc(USER_ID))
+				.thenAnswer(call -> weights.stream().max(Comparator.comparing(Weight::getDate)));
+		lenient().when(goalRepository.findFirstByUserIdOrderByStartDateDesc(USER_ID))
+				.thenAnswer(call -> goals.stream().max(Comparator.comparing(Goal::getStartDate)));
+		lenient().when(goalRepository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
 		lenient().when(dayItemRepository.findFirstByDayUserIdAndStatusNotOrderByDayDate(USER_ID, RecordStatus.PENDING))
 				.thenAnswer(call -> first(items));
 		lenient().when(
@@ -310,7 +327,11 @@ class BalanceServiceTest {
 		BalanceWeekResponse week = service.week(MONDAY, TODAY).week();
 
 		assertThat(week).isEqualTo(new BalanceWeekResponse(MONDAY, MONDAY.plusDays(6), false, 0, 0, null, null, null, 1900,
-				false, null, 0));
+				false, null, 0,
+				new BalanceWeekResponse.Result(Status.NOT_ENOUGH_DATA,
+						List.of(Missing.NO_WEIGHTS, Missing.FEW_DAYS, Missing.MORE_WEEKS), GoalType.MAINTAIN, null,
+						MONDAY.minusWeeks(4), null, List.of()),
+				null));
 	}
 
 	@Test
@@ -392,6 +413,259 @@ class BalanceServiceTest {
 		assertRejected("balance.profileMissing", Map.of(), () -> service.day(MONDAY, TODAY));
 	}
 
+	/**
+	 * Four weeks, with a weight on Monday and another on Thursday. The goal is to lose 500 g per week with 2,050 kcal.
+	 *
+	 * <ul>
+	 * <li>1: 7 days with 2,000 kcal. (80.3 + 80.1) / 2 = 80.2 kg.
+	 * <li>2: 7 days with 1,900 kcal, and no weight: left out.
+	 * <li>3: 5 days with 2,100 kcal. (79.8 + 79.6) / 2 = 79.7 kg.
+	 * <li>4: 6 days with 1,900 kcal. (79.5 + 79.4) / 2 = 79.45 kg.
+	 * </ul>
+	 */
+	@Test
+	void theResultOfSeveralWeeks() {
+		profile.setActivityLevel(ActivityLevel.LIGHT_MOVEMENT);
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2050);
+		week(3, 7, "2000", "80.3", "80.1");
+		week(2, 7, "1900");
+		week(1, 5, "2100", "79.8", "79.6");
+		week(0, 6, "1900", "79.5", "79.4");
+
+		BalanceLatestResponse latest = service.latest(TODAY);
+
+		// From 80.2 to 79.45 in 3 weeks (the one left out also passed): -750 / 3 = -250 g per week.
+		// The goal is 500, and on track starts at 500 - 150 = 350: slower.
+		List<LocalDate> used = List.of(MONDAY.minusWeeks(3), MONDAY.minusWeeks(1), MONDAY);
+		assertThat(latest.week().result()).isEqualTo(new BalanceWeekResponse.Result(Status.SLOWER, List.of(),
+				GoalType.LOSE, 500, MONDAY.minusWeeks(5), -250, used));
+		// Eaten: (2000 + 2100 + 1900) / 3 = 2000, one value for each week. Burned: 2000 + 1.1 × 250 = 2275.
+		assertThat(latest.week().real()).isEqualTo(new Real(-250, 2000, 2275, used));
+		// 2275 - 1.1 × 500 = 1725, rounded to 1730. The lowest one, with the last weight of 79.4 kg:
+		// 1.5 × (794 + 1093.75 - 180 + 5) = 2569.125; minus 1.1 × 900 = 1579.125, rounded to 1580.
+		assertThat(latest.target())
+				.isEqualTo(new BalanceLatestResponse.Target(true, 1730, -320, 1580, false, -500));
+		assertThat(latest.goal()).isEqualTo(
+				new BalanceLatestResponse.CurrentGoal(GoalType.LOSE, 500, 2050, MONDAY.minusWeeks(5)));
+		// The list and the week have the same one, and every week has its own.
+		List<BalanceWeekResponse> list = service.weeks(TODAY, PageRequest.of(0, 20)).getContent();
+		assertThat(list.get(1)).isEqualTo(latest.week()).isEqualTo(service.week(MONDAY, TODAY).week());
+		// From 80.2 to 79.7 in 2 weeks: -250. Eaten (2000 + 2100) / 2 = 2050.
+		assertThat(list.get(2).real()).isEqualTo(new Real(-250, 2050, 2325, used.subList(0, 2)));
+		assertThat(list.get(3).result().missing()).containsExactly(Missing.NO_WEIGHTS);
+		assertThat(list.get(3).real()).isNull();
+		assertThat(list.get(4).result().missing()).containsExactly(Missing.MORE_WEEKS);
+		assertThat(service.weeks(TODAY, PageRequest.of(1, 2)).getContent()).isEqualTo(list.subList(2, 4));
+	}
+
+	@Test
+	void onlyTheFourWeeksAreUsed() {
+		goal(MONDAY.minusWeeks(9), GoalType.LOSE, 500, 2050);
+		week(4, 7, "2000", "90");
+		week(0, 7, "2000", "80");
+		assertThat(service.latest(TODAY).week().result().missing()).containsExactly(Missing.MORE_WEEKS);
+
+		week(3, 7, "2000", "81.5");
+
+		// -1500 g in 3 weeks.
+		assertThat(service.latest(TODAY).week().result().gramsPerWeek()).isEqualTo(-500);
+	}
+
+	@Test
+	void theCurrentWeekAndTodayNeverCount() {
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2050);
+		week(1, 7, "2000", "80");
+		week(0, 7, "2000", "79.5");
+		weight(TODAY, "70");
+		BalanceWeekResponse current = service.week(THIS_MONDAY, TODAY).week();
+		assertThat(current.result().status()).isEqualTo(Status.NOT_ENOUGH_DATA);
+		assertThat(current.result().missing()).containsExactly(Missing.IN_PROGRESS);
+		assertThat(current.real()).isNull();
+		assertThat(service.latest(TODAY).week().result().gramsPerWeek()).isEqualTo(-500);
+	}
+
+	@Test
+	void theLastWeekNeedsItsData() {
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2050);
+		week(2, 7, "2000", "80");
+		week(1, 7, "2000", "79.5");
+		week(0, 4, "2000");
+
+		BalanceLatestResponse latest = service.latest(TODAY);
+
+		assertThat(latest.week().result().missing()).containsExactly(Missing.NO_WEIGHTS, Missing.FEW_DAYS);
+		assertThat(latest.week().countedDays()).isEqualTo(4);
+		assertThat(latest.week().result().weeks()).isEmpty();
+		assertThat(latest.week().real()).isNull();
+		assertThat(latest.target()).isNull();
+		assertThat(latest.goal()).isNotNull();
+	}
+
+	@Test
+	void withoutAGoalThereIsOnlyTheRealBurned() {
+		profile.setActivityLevel(ActivityLevel.LIGHT_MOVEMENT);
+		week(1, 7, "2000", "80");
+		week(0, 7, "2000", "79.5");
+
+		BalanceLatestResponse latest = service.latest(TODAY);
+
+		assertThat(latest.week().result()).isEqualTo(new BalanceWeekResponse.Result(Status.NOT_ENOUGH_DATA,
+				List.of(Missing.NO_GOAL), null, null, null, null, List.of()));
+		assertThat(latest.week().real().burnedKcal()).isEqualTo(2550);
+		assertThat(latest.goal()).isNull();
+		assertThat(latest.target()).isNull();
+
+		// A new one has no result yet, but the real burned already gives its target.
+		goal(THIS_MONDAY, GoalType.LOSE, 500, 2200);
+		latest = service.latest(TODAY);
+		assertThat(latest.week().result().missing()).containsExactly(Missing.NO_GOAL);
+		assertThat(latest.goal().countsFrom()).isEqualTo(THIS_MONDAY);
+		assertThat(latest.target().targetKcal()).isEqualTo(2000);
+	}
+
+	@Test
+	void aChangeOfTheGoalRestartsTheResultButNotTheRealBurned() {
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2050);
+		week(3, 7, "2000", "81");
+		week(2, 7, "2000", "80.5");
+		week(1, 7, "2000", "80");
+		week(0, 7, "2000", "79.5");
+
+		// Only the calories: nothing restarts.
+		goal(MONDAY.minusWeeks(1).plusDays(2), GoalType.LOSE, 500, 1950);
+		assertThat(service.latest(TODAY).week().result().weeks()).hasSize(4);
+
+		// On a Wednesday: from the next Monday, and its own week has no result.
+		goal(MONDAY.minusWeeks(2).plusDays(2), GoalType.LOSE, 250, 2100);
+		goal(MONDAY.minusWeeks(1).plusDays(2), GoalType.LOSE, 250, 1950);
+		BalanceWeekResponse week = service.week(MONDAY.minusWeeks(2), TODAY).week();
+		assertThat(week.result().missing()).containsExactly(Missing.NEW_GOAL);
+		assertThat(week.result().countsFrom()).isEqualTo(MONDAY.minusWeeks(1));
+		assertThat(week.real().gramsPerWeek()).isEqualTo(-500);
+		// The week before keeps the result with the old goal.
+		assertThat(service.week(MONDAY.minusWeeks(3), TODAY).week().result().goalGramsPerWeek()).isEqualTo(500);
+		week = service.latest(TODAY).week();
+		assertThat(week.result().status()).isEqualTo(Status.FASTER);
+		assertThat(week.result().weeks()).containsExactly(MONDAY.minusWeeks(1), MONDAY);
+		assertThat(week.real().weeks()).hasSize(4);
+
+		// Two changes in the same week, back to the same goal: the last one counts, and it also restarts.
+		goal(MONDAY.plusDays(1), GoalType.MAINTAIN, null, 2500);
+		goal(MONDAY.plusDays(4), GoalType.LOSE, 250, 1950);
+		assertThat(service.latest(TODAY).week().result().missing()).containsExactly(Missing.NEW_GOAL);
+		assertThat(service.latest(TODAY).goal().countsFrom()).isEqualTo(THIS_MONDAY);
+	}
+
+	@Test
+	void aGoalThatStartsOnAMondayCountsFromThatWeek() {
+		goal(MONDAY.minusWeeks(1), GoalType.GAIN, 250, 2800);
+		week(1, 7, "2000", "80");
+		week(0, 7, "2000", "79.5");
+
+		BalanceWeekResponse.Result result = service.latest(TODAY).week().result();
+
+		// Losing with a goal to gain: it didn't reach the speed.
+		assertThat(result.status()).isEqualTo(Status.SLOWER);
+		assertThat(result.gramsPerWeek()).isEqualTo(-500);
+	}
+
+	@Test
+	void theTargetIsNeverBelowWhatTheGoalAccepts() {
+		profile.setActivityLevel(ActivityLevel.LIGHT_MOVEMENT);
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2050);
+		week(1, 7, "1850", "80");
+		week(0, 7, "1850", "80");
+
+		BalanceLatestResponse latest = service.latest(TODAY);
+
+		// He burns what he eats, 1850, and 1850 - 550 = 1300. But the goal accepts from
+		// 1.5 × 1718.75 - 990 = 1588.125, rounded to 1590. With it, (1590 - 1850) / 1.1 = -236 g per week.
+		assertThat(latest.week().real().burnedKcal()).isEqualTo(1850);
+		assertThat(latest.target()).isEqualTo(new BalanceLatestResponse.Target(true, 1590, -460, 1590, true, -240));
+		assertAccepted(latest);
+
+		// With it as the target, there is nothing to change, and the numbers say why.
+		goals.getFirst().setTargetKcal(1600);
+		assertThat(service.latest(TODAY).target())
+				.isEqualTo(new BalanceLatestResponse.Target(false, 1590, -10, 1590, true, -240));
+	}
+
+	@Test
+	void theTargetIsAcceptedAfterChangingTheProfileOrTheWeight() {
+		week(1, 7, "1400", "80");
+		week(0, 7, "1400", "80.2");
+		for (GoalType type : GoalType.values()) {
+			for (Integer speed : type == GoalType.MAINTAIN ? Collections.singletonList((Integer) null)
+					: List.of(50, 250, 900)) {
+				for (Sex sex : Sex.values()) {
+					for (ActivityLevel level : ActivityLevel.values()) {
+						for (String kilos : List.of("45", "80", "250")) {
+							profile.setSex(sex);
+							profile.setActivityLevel(level);
+							weights.removeIf(weight -> weight.getDate().equals(TODAY));
+							weight(TODAY, kilos);
+							goals.clear();
+							goal(MONDAY.minusWeeks(5), type, speed, 2050);
+							assertAccepted(service.latest(TODAY));
+						}
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void aDifferenceOf100KcalIsSuggested() {
+		profile.setActivityLevel(ActivityLevel.LIGHT_MOVEMENT);
+		// Burns 2000 + 550 = 2550, so to lose 500 g: 2000.
+		week(1, 7, "2000", "80");
+		week(0, 7, "2000", "79.5");
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2100);
+		assertThat(service.latest(TODAY).target().differenceKcal()).isEqualTo(-100);
+		assertThat(service.latest(TODAY).target().suggested()).isTrue();
+		// On track, and the target is suggested all the same.
+		assertThat(service.latest(TODAY).week().result().status()).isEqualTo(Status.ON_TRACK);
+
+		for (int target : List.of(2099, 2000, 1901)) {
+			goals.getFirst().setTargetKcal(target);
+			assertThat(service.latest(TODAY).target().suggested()).isFalse();
+		}
+		goals.getFirst().setTargetKcal(1900);
+		assertThat(service.latest(TODAY).target().suggested()).isTrue();
+	}
+
+	@Test
+	void aGoalThatStartsLaterHasNoTarget() {
+		week(1, 7, "2000", "80");
+		week(0, 7, "2000", "79.5");
+		goal(MONDAY.minusWeeks(5), GoalType.LOSE, 500, 2100);
+		goal(TODAY.plusDays(1), GoalType.LOSE, 500, 2300);
+
+		assertThat(service.latest(TODAY).target()).isNull();
+	}
+
+	private void assertAccepted(BalanceLatestResponse latest) {
+		BalanceLatestResponse.CurrentGoal goal = latest.goal();
+		assertThat(goalService.create(new GoalCreateRequest(goal.type(), goal.gramsPerWeek(),
+				latest.target().targetKcal(), TODAY)).targetKcal()).isEqualTo(latest.target().targetKcal());
+	}
+
+	/**
+	 * A week where the first days have some confirmed food.
+	 *
+	 * @param before how many weeks before the last finished one
+	 * @param kilos  one each three days, from Monday
+	 */
+	private void week(int before, int counted, String kcal, String... kilos) {
+		LocalDate monday = MONDAY.minusWeeks(before);
+		for (int i = 0; i < counted; i++) {
+			food(day(monday.plusDays(i), ActivityLevel.LIGHT_MOVEMENT), RecordStatus.CONFIRMED, kcal);
+		}
+		for (int i = 0; i < kilos.length; i++) {
+			weight(monday.plusDays(3L * i), kilos[i]);
+		}
+	}
+
 	private DayRecord day(LocalDate date, ActivityLevel level) {
 		DayRecord day = new DayRecord();
 		day.setId(days.size() + 1L);
@@ -430,8 +704,14 @@ class BalanceServiceTest {
 	}
 
 	private void goal(LocalDate start, int target) {
+		goal(start, GoalType.MAINTAIN, null, target);
+	}
+
+	private void goal(LocalDate start, GoalType type, Integer speed, int target) {
 		Goal goal = new Goal();
 		goal.setStartDate(start);
+		goal.setType(type);
+		goal.setGramsPerWeek(speed);
 		goal.setTargetKcal(target);
 		goals.add(goal);
 	}

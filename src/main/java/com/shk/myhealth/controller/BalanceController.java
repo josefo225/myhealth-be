@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.shk.myhealth.dto.response.BalanceDayResponse;
+import com.shk.myhealth.dto.response.BalanceLatestResponse;
 import com.shk.myhealth.dto.response.BalanceWeekDetailResponse;
 import com.shk.myhealth.dto.response.BalanceWeekResponse;
 import com.shk.myhealth.service.BalanceService;
@@ -41,5 +42,11 @@ public class BalanceController {
 	@GetMapping("/weeks/{monday}")
 	BalanceWeekDetailResponse week(@PathVariable LocalDate monday, @RequestParam LocalDate today) {
 		return balanceService.week(monday, today);
+	}
+
+	/** Only calculates the target: the user accepts it with {@code POST /goals}. */
+	@GetMapping("/latest")
+	BalanceLatestResponse latest(@RequestParam LocalDate today) {
+		return balanceService.latest(today);
 	}
 }

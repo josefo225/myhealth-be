@@ -19,8 +19,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.shk.myhealth.dto.response.BalanceDayResponse;
+import com.shk.myhealth.dto.response.BalanceLatestResponse;
 import com.shk.myhealth.dto.response.BalanceWeekDetailResponse;
 import com.shk.myhealth.dto.response.BalanceWeekResponse;
+import com.shk.myhealth.entity.GoalType;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.service.BalanceService;
 
@@ -33,7 +35,10 @@ class BalanceControllerTest {
 	private static final BalanceDayResponse DAY = new BalanceDayResponse(MONDAY, true, List.of(), 0, 0, EATEN, 1900,
 			new BalanceDayResponse.Burned(2910, 1719, 859, 332, null), -910);
 	private static final BalanceWeekResponse WEEK = new BalanceWeekResponse(MONDAY, MONDAY.plusDays(6), false, 5, 5,
-			EATEN, 2910, -910, 1900, false, new BigDecimal("80.50"), 2);
+			EATEN, 2910, -910, 1900, false, new BigDecimal("80.50"), 2,
+			new BalanceWeekResponse.Result(BalanceWeekResponse.Status.SLOWER, List.of(), GoalType.LOSE, 500, MONDAY,
+					-240, List.of(MONDAY.minusWeeks(1), MONDAY)),
+			new BalanceWeekResponse.Real(-240, 2000, 2264, List.of(MONDAY.minusWeeks(1), MONDAY)));
 
 	private BalanceService service;
 	private MockMvc mockMvc;
@@ -75,6 +80,20 @@ class BalanceControllerTest {
 	}
 
 	@Test
+	void theLastCompleteWeekHasTheResultAndTheTarget() throws Exception {
+		when(service.latest(TODAY)).thenReturn(new BalanceLatestResponse(WEEK,
+				new BalanceLatestResponse.CurrentGoal(GoalType.LOSE, 500, 1900, MONDAY),
+				new BalanceLatestResponse.Target(true, 1710, -190, 1590, false, -500)));
+
+		mockMvc.perform(get("/api/v1/balance/latest?today=2026-01-14")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.week.result.status").value("SLOWER"))
+				.andExpect(jsonPath("$.week.result.weeks[1]").value("2026-01-05"))
+				.andExpect(jsonPath("$.week.real.burnedKcal").value(2264))
+				.andExpect(jsonPath("$.goal.countsFrom").value("2026-01-05"))
+				.andExpect(jsonPath("$.target.targetKcal").value(1710));
+	}
+
+	@Test
 	void aBrokenRuleIs422() throws Exception {
 		when(service.week(TODAY, TODAY)).thenThrow(
 				new BusinessRuleException("balance.notMonday", "A week starts on Monday", Map.of("monday", MONDAY)));
@@ -86,7 +105,8 @@ class BalanceControllerTest {
 
 	@Test
 	void todayIsRequired() throws Exception {
-		for (String path : List.of("days/2026-01-05", "weeks", "weeks/2026-01-05", "days/2026-02-30?today=2026-01-14")) {
+		for (String path : List.of("days/2026-01-05", "weeks", "weeks/2026-01-05", "latest",
+				"days/2026-02-30?today=2026-01-14")) {
 			mockMvc.perform(get("/api/v1/balance/" + path)).andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("request.invalid"));
 		}
