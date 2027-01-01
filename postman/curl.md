@@ -274,4 +274,7 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/balance/wee
 
 # A week with its seven days
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/balance/weeks/2026-01-05?today=$(date +%F)"
+
+# The last complete week with its result, and the target it gives
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/balance/latest?today=$(date +%F)"
 ```
