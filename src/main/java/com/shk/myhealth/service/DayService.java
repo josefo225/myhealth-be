@@ -148,7 +148,7 @@ public class DayService {
 	/** Confirms an item, changes its amount, skips it, or takes its answer back. */
 	@Transactional
 	public void answer(LocalDate date, Long id, DayAnswerRequest request) {
-		DayItem item = find(date, id);
+		DayItem item = findToChange(date, id);
 		checkVersion(item, request.version());
 		if (request.status() == RecordStatus.CONFIRMED) {
 			confirm(item, amount(item, request));
@@ -202,7 +202,7 @@ public class DayService {
 	/** Only what the user added: what was planned is skipped. */
 	@Transactional
 	public void delete(LocalDate date, Long id, Long version) {
-		DayItem item = find(date, id);
+		DayItem item = findToChange(date, id);
 		checkVersion(item, version);
 		if (item.getPlanned() != null) {
 			throw new BusinessRuleException("day.itemPlanned", "What was planned is skipped, not deleted",
@@ -217,8 +217,8 @@ public class DayService {
 		return dayRecordRepository.findByUserIdAndDate(currentUser.id(), date).orElseThrow(() -> notFound(date));
 	}
 
-	private DayItem find(LocalDate date, Long id) {
-		return dayItemRepository.findByIdAndDayUserIdAndDayDate(id, currentUser.id(), date)
+	private DayItem findToChange(LocalDate date, Long id) {
+		return dayItemRepository.findWithLockByIdAndDayUserIdAndDayDate(id, currentUser.id(), date)
 				.orElseThrow(() -> new ResourceNotFoundException("DayItem", id));
 	}
 

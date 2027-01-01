@@ -134,7 +134,7 @@ class DayServiceTest {
 		lenient().when(dayRecordRepository.save(any())).thenAnswer(call -> call.getArgument(0));
 		lenient().when(dayItemRepository.findByDayIdOrderById(1L)).thenAnswer(call -> List.copyOf(items));
 		lenient().when(dayItemRepository.findWithLockByDayIdOrderById(1L)).thenAnswer(call -> List.copyOf(items));
-		lenient().when(dayItemRepository.findByIdAndDayUserIdAndDayDate(any(), eq(USER_ID), eq(DATE)))
+		lenient().when(dayItemRepository.findWithLockByIdAndDayUserIdAndDayDate(any(), eq(USER_ID), eq(DATE)))
 				.thenAnswer(call -> items.stream().filter(item -> item.getId().equals(call.getArgument(0))).findFirst());
 		lenient().when(dayItemRepository.save(any())).thenAnswer(call -> save(call.getArgument(0)));
 		lenient().when(dayItemRepository.saveAll(any())).thenAnswer(call -> {

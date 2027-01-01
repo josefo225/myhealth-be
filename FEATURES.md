@@ -94,3 +94,6 @@ In any order the owner chooses.
       Apple Watch goes first. Its data probably needs the iPhone app (to check).
 - [ ] **Packaged products:** Open Food Facts, by barcode. It fits the mobile app's camera. It limits the
       requests per minute, its license asks for attribution, and it doesn't guarantee its data.
+- [ ] **Pounds instead of kilos:** the user chooses the unit of their weight.
+      - To decide: if the backend or only the web app converts, which values it covers (body weight, goal, machines,
+        strength log), if centimeters and feet go with it, and how to round so a value never changes alone.

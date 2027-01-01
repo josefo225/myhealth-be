@@ -21,7 +21,9 @@ public interface DayItemRepository extends JpaRepository<DayItem, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	List<DayItem> findWithLockByDayIdOrderById(Long dayId);
 
-	Optional<DayItem> findByIdAndDayUserIdAndDayDate(Long id, UUID userId, LocalDate date);
+	/** The same with one item. Without the lock, an answer to the whole meal sent after this one could win. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<DayItem> findWithLockByIdAndDayUserIdAndDayDate(Long id, UUID userId, LocalDate date);
 
 	/** Whether some day of the user has that food, planned or added. */
 	boolean existsByDayUserIdAndFoodId(UUID userId, Long foodId);
