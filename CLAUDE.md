@@ -172,8 +172,8 @@ something different, this file wins.
 - **Portions** are part of the food, without endpoints of their own. A plan or a record copies the amount, so changing
   a portion doesn't change the past. A recipe keeps the amount of its portions until it is saved again: then all of
   them are calculated with the food's current portions.
-- **The unit of a food** (g or ml) can't change while some recipe (hidden ones too) or the weekly plan has it: 60 g
-  would become 60 ml.
+- **The unit of a food** (g or ml) can't change while some recipe (hidden ones too), the weekly plan or some day has it:
+  60 g would become 60 ml.
 - **Recipes** have ingredients and a number of servings, and are recorded by servings. A recipe can't
   contain another recipe. Each user has their own: hidden, never deleted, and with the same rule for the names as
   the foods. Cooked weight, cooking steps and notes are left out on purpose.
@@ -197,6 +197,16 @@ something different, this file wins.
 - **Past days don't change.** A day copies the plan the first time it is opened, and a confirmed food saves
   its calories and nutrients at that moment. The resting calories use the last weight up to that day. The
   activity level of a day and the calories of a confirmed exercise are also kept.
+- **Opening a day** (`PUT /days/{date}`) saves it with a copy of the plan, once: today or any past day, never a future one.
+  A `GET` never opens it. A day opened and without answers is "not recorded" (`recorded`), so opening it by mistake doesn't
+  change the averages. The plan can be copied again only while nothing is confirmed, skipped or added.
+- **Answers of a day** (`DayItem`): each item is pending, confirmed or skipped, and an answer can be taken back. The planned
+  amount stays next to the real one. What the user adds is confirmed at once and can be deleted; what was planned
+  can only be skipped. The version is in each item and not in the day, so quick answers to different items never conflict.
+- **What a confirmed item saves:** the name of the food or recipe and its values, before applying the amount. Changing only the
+  amount uses them; taking the answer back and confirming again takes the current ones. An item that isn't confirmed
+  shows the current name and values, and can always be confirmed, also when its food or recipe is hidden. A portion keeps
+  the size it had in the plan, also when the food changes it or removes it.
 - **Days that count:** a day enters the weekly average only if it has some confirmed food and no planned
   item without an answer. A day never opened is not recorded. The week shows how many days counted and
   warns about the others.

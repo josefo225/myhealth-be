@@ -186,6 +186,35 @@ curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/plan
   -H "Content-Type: application/json" -d '{"days": ["TUESDAY", "FRIDAY"]}'
 ```
 
+## Daily record
+
+```bash
+# Open a day: the first time it copies the plan
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/days/2026-01-05
+
+# Get a day that was opened
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/days/2026-01-05
+
+# Confirm an item with another amount (without it, the planned one). SKIPPED skips it, and PENDING takes the answer back
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/days/2026-01-05/items/1 \
+  -H "Content-Type: application/json" -d '{"status": "CONFIRMED", "amount": 90, "version": 0}'
+
+# The same answer for several items, for example a whole meal
+curl -H "Authorization: Bearer $TOKEN" -X PATCH http://localhost:8083/api/v1/days/2026-01-05/items \
+  -H "Content-Type: application/json" \
+  -d '{"status": "CONFIRMED", "items": [{"id": 1, "version": 0}, {"id": 2, "version": 0}]}'
+
+# Add something that wasn't planned
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/days/2026-01-05/items \
+  -H "Content-Type: application/json" -d '{"mealId": 1, "item": {"foodId": 2, "amount": 5}}'
+
+# Delete something added
+curl -H "Authorization: Bearer $TOKEN" -X DELETE "http://localhost:8083/api/v1/days/2026-01-05/items/3?version=0"
+
+# Copy the plan again, while the day has no answers
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/days/2026-01-05/copy-plan
+```
+
 ## Exercises
 
 ```bash

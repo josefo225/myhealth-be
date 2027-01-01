@@ -27,6 +27,7 @@ import com.shk.myhealth.entity.Portion;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.FoodMapper;
+import com.shk.myhealth.repository.DayItemRepository;
 import com.shk.myhealth.repository.FoodRepository;
 import com.shk.myhealth.repository.PlanDayRepository;
 import com.shk.myhealth.repository.RecipeRepository;
@@ -42,14 +43,17 @@ public class FoodService {
 	private final FoodRepository foodRepository;
 	private final RecipeRepository recipeRepository;
 	private final PlanDayRepository planDayRepository;
+	private final DayItemRepository dayItemRepository;
 	private final FoodMapper foodMapper;
 	private final CurrentUser currentUser;
 
 	public FoodService(FoodRepository foodRepository, RecipeRepository recipeRepository,
-			PlanDayRepository planDayRepository, FoodMapper foodMapper, CurrentUser currentUser) {
+			PlanDayRepository planDayRepository, DayItemRepository dayItemRepository, FoodMapper foodMapper,
+			CurrentUser currentUser) {
 		this.foodRepository = foodRepository;
 		this.recipeRepository = recipeRepository;
 		this.planDayRepository = planDayRepository;
+		this.dayItemRepository = dayItemRepository;
 		this.foodMapper = foodMapper;
 		this.currentUser = currentUser;
 	}
@@ -161,13 +165,14 @@ public class FoodService {
 		}
 	}
 
-	/** The amounts of the recipes and the plan are in the food's unit: 60 g would become 60 ml. */
+	/** The amounts of the recipes, the plan and the days are in the food's unit: 60 g would become 60 ml. */
 	private void checkUnit(Food food, FoodUnit unit) {
 		if (food.getUnit() != unit
 				&& (recipeRepository.existsByUserIdAndIngredientsFoodId(currentUser.id(), food.getId())
-						|| planDayRepository.existsByUserIdAndItemsFoodAmountFoodId(currentUser.id(), food.getId()))) {
+						|| planDayRepository.existsByUserIdAndItemsFoodAmountFoodId(currentUser.id(), food.getId())
+						|| dayItemRepository.existsByDayUserIdAndFoodId(currentUser.id(), food.getId()))) {
 			throw new BusinessRuleException("food.unitInUse",
-					"The unit can't change: some recipe or the weekly plan has this food",
+					"The unit can't change: some recipe, the weekly plan or some day has this food",
 					Map.of("unit", food.getUnit()));
 		}
 	}

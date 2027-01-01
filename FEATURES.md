@@ -57,6 +57,9 @@ week, together with the weight, if the diet needs a change.
       portion or the minutes, skips, or adds something not planned. Only what is confirmed counts. The
       active calories of a watch can be typed for each day, the same day or later, and replace the
       estimates of that day. The estimated calories of one exercise can also be corrected.
+      - Done: the meals.
+      - Missing: the planned exercises, correcting their calories, and the active calories of the watch. A day opened
+        before that doesn't get planned exercises.
 - [ ] **Daily balance and weekly comparison:** calories eaten and burned each day. By week: the average
       eaten and burned, the days not recorded (with a warning), the change in weight and the result: on
       track, slower than the goal, faster than the goal or not enough data. After two weeks of records it
@@ -66,12 +69,22 @@ week, together with the weight, if the diet needs a change.
       and kilos of each set, so the history doesn't depend on a gym app. The volume is calculated. A list
       of about 50 gym exercises, and the user can add their own.
       - To decide: exercises without weight or by time, and if the weekly plan includes the routine.
+- [ ] **A package for the clients of other services** (no change for the user): `UsdaClient` and `UsdaFood` move from
+      `service/` to `client/usda/`. The client is the facade: it hides the USDA's JSON, and the services only see
+      its methods and `UsdaFood`. `UsdaFoodService` stays in `service/`. The list of packages in `CLAUDE.md`
+      changes too.
 
 ## Phase 2: extras
 
 In any order the owner chooses.
 
+- [ ] **Connection with Claude:** an API that lets Claude read the user's data (meals, exercise, weight and
+      goal) and say what could change in the diet. Claude also saves measures: it reads the result of an
+      InBody or SmartBody (photo or PDF) and calls the API to fill them in.
+      - To decide: how Claude connects and logs in, which data it can read and save, and how it fits with
+        "never medical advice".
 - [ ] **Custom meals:** add, rename and reorder the meals of the day.
+- [ ] **Quick entry:** a meal with only a name and calories.
 - [ ] **Water**
 - [ ] **Sleep**
 - [ ] **Medicines**
@@ -79,10 +92,8 @@ In any order the owner chooses.
 - [ ] **Reminders**
 - [ ] **Watches and other apps:** read the active calories, the exercise and the weight from them. The
       Apple Watch goes first. Its data probably needs the iPhone app (to check).
-- [ ] **Connection with Claude:** an API that lets Claude read the user's data (meals, exercise, weight and
-      goal) and say what could change in the diet. Claude also saves measures: it reads the result of an
-      InBody or SmartBody (photo or PDF) and calls the API to fill them in.
-      - To decide: how Claude connects and logs in, which data it can read and save, and how it fits with
-        "never medical advice".
 - [ ] **Packaged products:** Open Food Facts, by barcode. It fits the mobile app's camera. It limits the
       requests per minute, its license asks for attribution, and it doesn't guarantee its data.
+- [ ] **Pounds instead of kilos:** the user chooses the unit of their weight.
+      - To decide: if the backend or only the web app converts, which values it covers (body weight, goal, machines,
+        strength log), if centimeters and feet go with it, and how to round so a value never changes alone.
