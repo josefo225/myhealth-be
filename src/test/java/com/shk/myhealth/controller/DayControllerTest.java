@@ -52,7 +52,8 @@ class DayControllerTest {
 	void setUp() {
 		service = mock(DayService.class);
 		mockMvc = ControllerTestSupport.mockMvc(new DayController(service));
-		when(service.get(DATE)).thenReturn(new DayResponse(DATE, ActivityLevel.LIGHT_MOVEMENT, false, List.of(), VALUES));
+		when(service.get(DATE)).thenReturn(new DayResponse(DATE, ActivityLevel.LIGHT_MOVEMENT, false,
+				List.of(), VALUES, List.of(), null, false, new DayResponse.Watch(650, 2)));
 	}
 
 	@Test
@@ -98,6 +99,28 @@ class DayControllerTest {
 		mockMvc.perform(post(PATH + "/copy-plan")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.date").value("2026-01-06"));
 		verify(service).copyPlan(DATE);
+	}
+
+	@Test
+	void theWatchIsSavedAndDeleted() throws Exception {
+		send(put(PATH + "/watch"), "{\"activeKcal\": 650, \"version\": 1}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.watch.activeKcal").value(650)).andExpect(jsonPath("$.watch.version").value(2));
+		verify(service).saveWatch(DATE, 650, 1L);
+
+		mockMvc.perform(delete(PATH + "/watch?version=2")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.date").value("2026-01-06"));
+		verify(service).saveWatch(DATE, null, 2L);
+	}
+
+	@Test
+	void anInvalidWatchIs400() throws Exception {
+		send(put(PATH + "/watch"), "{\"activeKcal\": 10001}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.activeKcal.code").value("Max"))
+				.andExpect(jsonPath("$.errors.version.code").value("NotNull"));
+		send(put(PATH + "/watch"), "{\"version\": 0}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.activeKcal.code").value("NotNull"));
+		mockMvc.perform(delete(PATH + "/watch")).andExpect(status().isBadRequest());
+		verifyNoInteractions(service);
 	}
 
 	@Test

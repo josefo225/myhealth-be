@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -26,6 +25,7 @@ import com.shk.myhealth.dto.request.DayItemCreateRequest;
 import com.shk.myhealth.dto.request.IngredientRequest;
 import com.shk.myhealth.dto.response.DayResponse;
 import com.shk.myhealth.entity.DayAmount;
+import com.shk.myhealth.entity.DayExercise;
 import com.shk.myhealth.entity.DayItem;
 import com.shk.myhealth.entity.DayRecord;
 import com.shk.myhealth.entity.FoodAmount;
@@ -39,6 +39,7 @@ import com.shk.myhealth.entity.RecordStatus;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.DayMapper;
+import com.shk.myhealth.repository.DayExerciseRepository;
 import com.shk.myhealth.repository.DayItemRepository;
 import com.shk.myhealth.repository.DayRecordRepository;
 import com.shk.myhealth.repository.MealRepository;
@@ -57,22 +58,27 @@ public class DayService {
 
 	private final DayRecordRepository dayRecordRepository;
 	private final DayItemRepository dayItemRepository;
+	private final DayExerciseRepository dayExerciseRepository;
 	private final ProfileRepository profileRepository;
 	private final MealRepository mealRepository;
 	private final PlanDayRepository planDayRepository;
 	private final PlanItems planItems;
+	private final DayExerciseService dayExerciseService;
 	private final DayMapper dayMapper;
 	private final CurrentUser currentUser;
 
 	public DayService(DayRecordRepository dayRecordRepository, DayItemRepository dayItemRepository,
-			ProfileRepository profileRepository, MealRepository mealRepository, PlanDayRepository planDayRepository,
-			PlanItems planItems, DayMapper dayMapper, CurrentUser currentUser) {
+			DayExerciseRepository dayExerciseRepository, ProfileRepository profileRepository, MealRepository mealRepository,
+			PlanDayRepository planDayRepository, PlanItems planItems, DayExerciseService dayExerciseService,
+			DayMapper dayMapper, CurrentUser currentUser) {
 		this.dayRecordRepository = dayRecordRepository;
 		this.dayItemRepository = dayItemRepository;
+		this.dayExerciseRepository = dayExerciseRepository;
 		this.profileRepository = profileRepository;
 		this.mealRepository = mealRepository;
 		this.planDayRepository = planDayRepository;
 		this.planItems = planItems;
+		this.dayExerciseService = dayExerciseService;
 		this.dayMapper = dayMapper;
 		this.currentUser = currentUser;
 	}
@@ -82,8 +88,15 @@ public class DayService {
 		List<DayItem> items = dayItemRepository.findByDayIdOrderById(day.getId());
 		load(items);
 		List<Meal> meals = mealRepository.findByUserIdOrderByPosition(currentUser.id());
-		return new DayResponse(date, day.getActivityLevel(), isRecorded(items),
-				meals.stream().map(meal -> toResponse(meal, items)).toList(), total(items));
+		List<DayExercise> exercises = dayExerciseRepository.findByDayIdOrderById(day.getId());
+		// A day can't be opened without a profile, so it exists.
+		Profile profile = profileRepository.findByUserId(currentUser.id()).orElseThrow();
+		return new DayResponse(date, day.getActivityLevel(), isRecorded(items, exercises),
+				meals.stream().map(meal -> toResponse(meal, items)).toList(), total(items),
+				dayExerciseService.toResponse(exercises, date),
+				day.getActiveKcal() == null ? DayExerciseService.total(exercises) : null,
+				CalorieCalculator.outsideStudyAge(profile, date),
+				new DayResponse.Watch(day.getActiveKcal(), day.getVersion()));
 	}
 
 	/**
@@ -110,21 +123,38 @@ public class DayService {
 		return true;
 	}
 
-	/** Replaces the planned items with the plan as it is now. Only while the day has no answers. */
+	/** Replaces what is planned with the plan as it is now. Only while the day has no answers. The watch stays. */
 	@Transactional
 	public void copyPlan(LocalDate date) {
 		// The lock makes two copies wait for each other, so the plan is never twice in the day.
-		DayRecord day = dayRecordRepository.findWithLockByUserIdAndDate(currentUser.id(), date)
-				.orElseThrow(() -> notFound(date));
+		DayRecord day = findToChange(date);
 		List<DayItem> items = dayItemRepository.findByDayIdOrderById(day.getId());
-		if (isRecorded(items)) {
+		List<DayExercise> exercises = dayExerciseRepository.findByDayIdOrderById(day.getId());
+		if (isRecorded(items, exercises)) {
 			throw new BusinessRuleException("day.alreadyRecorded",
 					"The plan can't be copied again: something is confirmed, skipped or added", Map.of());
 		}
 		dayItemRepository.deleteAll(items);
+		dayExerciseRepository.deleteAll(exercises);
 		copyPlan(day);
 		dayItemRepository.flush();
 		log.info("Plan copied again: day={}", day.getId());
+	}
+
+	/**
+	 * Types, changes or removes the active calories of the user's watch.
+	 *
+	 * @param activeKcal {@code null} removes them
+	 */
+	@Transactional
+	public void saveWatch(LocalDate date, Integer activeKcal, Long version) {
+		DayRecord day = findToChange(date);
+		if (day.getVersion() != version) {
+			throw new ObjectOptimisticLockingFailureException(DayRecord.class, day.getId());
+		}
+		day.setActiveKcal(activeKcal);
+		dayRecordRepository.flush();
+		log.info("Day watch saved: day={}", day.getId());
 	}
 
 	/** Adds something that wasn't planned, already confirmed. */
@@ -133,7 +163,7 @@ public class DayService {
 		DayRecord day = find(date);
 		Meal meal = PlanItems.meal(mealRepository.findByUserIdOrderByPosition(currentUser.id()), request.mealId());
 		List<DayItem> items = dayItemRepository.findByDayIdOrderById(day.getId());
-		if (items.stream().filter(item -> item.getPlanned() == null && item.getMeal().getId().equals(meal.getId()))
+		if (items.stream().filter(item -> !item.isPlanned() && item.getMeal().getId().equals(meal.getId()))
 				.count() >= Limits.MAX_ADDED_ITEMS) {
 			throw new BusinessRuleException("day.tooManyItems", "The meal has too many added items",
 					Map.of("max", Limits.MAX_ADDED_ITEMS));
@@ -149,52 +179,25 @@ public class DayService {
 	@Transactional
 	public void answer(LocalDate date, Long id, DayAnswerRequest request) {
 		DayItem item = findToChange(date, id);
-		checkVersion(item, request.version());
+		DayAnswers.checkVersion(item, request.version());
 		if (request.status() == RecordStatus.CONFIRMED) {
 			confirm(item, amount(item, request));
 		} else {
-			if (item.getPlanned() == null) {
-				throw new BusinessRuleException("day.itemNotPlanned", "What the user added is deleted, not skipped",
-						Map.of("id", id));
-			}
 			if (hasAmount(request)) {
 				throw foodOrRecipe();
 			}
-			clear(item, request.status());
+			DayAnswers.clear(item, request.status());
 		}
 		dayItemRepository.flush();
 		log.info("Day item answered: id={}", id);
 	}
 
-	/**
-	 * The same answer for several items: all of them, or none if there is an error. What already has an answer keeps it,
-	 * so a quick tap on one of them before is never lost. Only taking the answers back changes them, and then the versions
-	 * must be the last ones. What the user added always stays.
-	 */
+	/** The same answer for several items: all of them, or none if there is an error. */
 	@Transactional
 	public void answerAll(LocalDate date, DayAnswersRequest request) {
-		Map<Long, DayItem> items = dayItemRepository.findWithLockByDayIdOrderById(find(date).getId()).stream()
-				.collect(Collectors.toMap(DayItem::getId, Function.identity()));
-		load(items.values());
-		for (DayAnswersRequest.ItemVersion answer : request.items()) {
-			DayItem item = items.get(answer.id());
-			if (item == null) {
-				throw new ResourceNotFoundException("DayItem", answer.id());
-			}
-			boolean pending = item.getStatus() == RecordStatus.PENDING;
-			if (request.status() == RecordStatus.PENDING) {
-				if (!pending && item.getPlanned() != null) {
-					checkVersion(item, answer.version());
-					clear(item, RecordStatus.PENDING);
-				}
-			} else if (pending) {
-				if (request.status() == RecordStatus.CONFIRMED) {
-					confirm(item, item.getPlanned());
-				} else {
-					clear(item, RecordStatus.SKIPPED);
-				}
-			}
-		}
+		List<DayItem> items = dayItemRepository.findWithLockByDayIdOrderById(find(date).getId());
+		load(items);
+		DayAnswers.answerAll("DayItem", items, request, item -> confirm(item, item.getPlanned()));
 		dayItemRepository.flush();
 		log.info("Day items answered: ids={}", request.items().stream().map(DayAnswersRequest.ItemVersion::id).toList());
 	}
@@ -203,11 +206,7 @@ public class DayService {
 	@Transactional
 	public void delete(LocalDate date, Long id, Long version) {
 		DayItem item = findToChange(date, id);
-		checkVersion(item, version);
-		if (item.getPlanned() != null) {
-			throw new BusinessRuleException("day.itemPlanned", "What was planned is skipped, not deleted",
-					Map.of("id", id));
-		}
+		DayAnswers.checkDelete(item, version);
 		dayItemRepository.delete(item);
 		dayItemRepository.flush();
 		log.info("Day item deleted: id={}", id);
@@ -215,6 +214,11 @@ public class DayService {
 
 	private DayRecord find(LocalDate date) {
 		return dayRecordRepository.findByUserIdAndDate(currentUser.id(), date).orElseThrow(() -> notFound(date));
+	}
+
+	private DayRecord findToChange(LocalDate date) {
+		return dayRecordRepository.findWithLockByUserIdAndDate(currentUser.id(), date)
+				.orElseThrow(() -> notFound(date));
 	}
 
 	private DayItem findToChange(LocalDate date, Long id) {
@@ -226,16 +230,11 @@ public class DayService {
 		return new ResourceNotFoundException("Day", date);
 	}
 
-	/** The client must send the version it loaded; otherwise someone changed the item meanwhile. */
-	private static void checkVersion(DayItem item, Long version) {
-		if (item.getVersion() != version) {
-			throw new ObjectOptimisticLockingFailureException(DayItem.class, item.getId());
-		}
-	}
-
 	private void copyPlan(DayRecord day) {
-		planDayRepository.findByUserIdAndDay(currentUser.id(), day.getDate().getDayOfWeek()).ifPresent(
-				plan -> dayItemRepository.saveAll(plan.getItems().stream().map(item -> create(day, item)).toList()));
+		planDayRepository.findByUserIdAndDay(currentUser.id(), day.getDate().getDayOfWeek()).ifPresent(plan -> {
+			dayItemRepository.saveAll(plan.getItems().stream().map(item -> create(day, item)).toList());
+			dayExerciseService.copy(day, plan.getExercises());
+		});
 	}
 
 	/** A planned item, without an answer. */
@@ -261,12 +260,6 @@ public class DayService {
 		item.setValues(new ItemValues(values.name(), values.amount(), NutrientCalculator.toSave(values.nutrients())));
 		item.setActual(amount);
 		item.setStatus(RecordStatus.CONFIRMED);
-	}
-
-	private static void clear(DayItem item, RecordStatus status) {
-		item.setValues(null);
-		item.setActual(null);
-		item.setStatus(status);
 	}
 
 	/** What the user had: the planned amount when the request has none. */
@@ -335,9 +328,9 @@ public class DayService {
 				.collect(Collectors.toSet());
 	}
 
-	/** Opening a day isn't recording it: it needs some answer. What the user adds is always confirmed. */
-	private static boolean isRecorded(List<DayItem> items) {
-		return items.stream().anyMatch(item -> item.getStatus() != RecordStatus.PENDING);
+	/** Only the answers count, not the watch: its calories say nothing about what the user ate or did. */
+	private static boolean isRecorded(List<DayItem> items, List<DayExercise> exercises) {
+		return DayAnswers.isRecorded(items) || DayAnswers.isRecorded(exercises);
 	}
 
 	private DayResponse.DayMeal toResponse(Meal meal, List<DayItem> dayItems) {

@@ -20,6 +20,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 /** A day of the user's record. It exists since the first time it is opened. */
 @Entity
@@ -42,6 +43,13 @@ public class DayRecord {
 	@JdbcType(PostgreSQLEnumJdbcType.class)
 	@Column(columnDefinition = "activity_level")
 	private ActivityLevel activityLevel;
+
+	/** The active calories of the user's watch; {@code null} when they weren't typed. */
+	private Integer activeKcal;
+
+	/** Only the watch's calories change a day, so it is their version. */
+	@Version
+	private long version;
 
 	@CreatedDate
 	@Column(updatable = false)
@@ -83,6 +91,22 @@ public class DayRecord {
 
 	public void setActivityLevel(ActivityLevel activityLevel) {
 		this.activityLevel = activityLevel;
+	}
+
+	public Integer getActiveKcal() {
+		return activeKcal;
+	}
+
+	public void setActiveKcal(Integer activeKcal) {
+		this.activeKcal = activeKcal;
+	}
+
+	public long getVersion() {
+		return version;
+	}
+
+	public void setVersion(long version) {
+		this.version = version;
 	}
 
 	public Instant getCreatedAt() {

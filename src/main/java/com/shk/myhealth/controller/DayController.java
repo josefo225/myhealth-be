@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.shk.myhealth.dto.request.DayAnswerRequest;
 import com.shk.myhealth.dto.request.DayAnswersRequest;
 import com.shk.myhealth.dto.request.DayItemCreateRequest;
+import com.shk.myhealth.dto.request.WatchRequest;
 import com.shk.myhealth.dto.response.DayResponse;
 import com.shk.myhealth.service.DayService;
 
@@ -54,6 +55,19 @@ public class DayController {
 	@PostMapping("/copy-plan")
 	DayResponse copyPlan(@PathVariable LocalDate date) {
 		dayService.copyPlan(date);
+		return dayService.get(date);
+	}
+
+	/** The active calories of the user's watch. */
+	@PutMapping("/watch")
+	DayResponse saveWatch(@PathVariable LocalDate date, @Valid @RequestBody WatchRequest request) {
+		dayService.saveWatch(date, request.activeKcal(), request.version());
+		return dayService.get(date);
+	}
+
+	@DeleteMapping("/watch")
+	DayResponse deleteWatch(@PathVariable LocalDate date, @RequestParam Long version) {
+		dayService.saveWatch(date, null, version);
 		return dayService.get(date);
 	}
 

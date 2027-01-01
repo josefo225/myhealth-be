@@ -37,8 +37,10 @@ import com.shk.myhealth.dto.request.PlanItemRequest;
 import com.shk.myhealth.dto.response.DayResponse;
 import com.shk.myhealth.entity.ActivityLevel;
 import com.shk.myhealth.entity.DayAmount;
+import com.shk.myhealth.entity.DayExercise;
 import com.shk.myhealth.entity.DayItem;
 import com.shk.myhealth.entity.DayRecord;
+import com.shk.myhealth.entity.Exercise;
 import com.shk.myhealth.entity.Food;
 import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.FoodUnit;
@@ -46,6 +48,7 @@ import com.shk.myhealth.entity.IngredientPortion;
 import com.shk.myhealth.entity.Meal;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.PlanDay;
+import com.shk.myhealth.entity.PlanExercise;
 import com.shk.myhealth.entity.PlanItem;
 import com.shk.myhealth.entity.Portion;
 import com.shk.myhealth.entity.Profile;
@@ -54,6 +57,7 @@ import com.shk.myhealth.entity.RecordStatus;
 import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.DayMapper;
+import com.shk.myhealth.repository.DayExerciseRepository;
 import com.shk.myhealth.repository.DayItemRepository;
 import com.shk.myhealth.repository.DayRecordRepository;
 import com.shk.myhealth.repository.FoodRepository;
@@ -69,6 +73,7 @@ class DayServiceTest {
 	private static final UUID USER_ID = UUID.randomUUID();
 	/** A Tuesday. */
 	private static final LocalDate DATE = LocalDate.of(2026, 1, 6);
+	private static final PlanExercise RUN = new PlanExercise(Exercise.RUNNING, "KMH_10", 30);
 	private static final IngredientPortion TWO_SLICES = new IngredientPortion("1 slice", BigDecimal.TWO);
 
 	private final Meal breakfast = meal(1L, "BREAKFAST");
@@ -89,6 +94,10 @@ class DayServiceTest {
 	@Mock
 	private DayItemRepository dayItemRepository;
 	@Mock
+	private DayExerciseRepository dayExerciseRepository;
+	@Mock
+	private DayExerciseService dayExerciseService;
+	@Mock
 	private ProfileRepository profileRepository;
 	@Mock
 	private MealRepository mealRepository;
@@ -105,14 +114,17 @@ class DayServiceTest {
 	/** An opened Tuesday: for breakfast 2 slices of bread (240 kcal), and for lunch 1.5 toasts (300 kcal). */
 	@BeforeEach
 	void setUp() {
-		service = new DayService(dayRecordRepository, dayItemRepository, profileRepository, mealRepository,
-				planDayRepository, new PlanItems(foodRepository, recipeRepository, currentUser),
-				Mappers.getMapper(DayMapper.class), currentUser);
+		service = new DayService(dayRecordRepository, dayItemRepository, dayExerciseRepository, profileRepository,
+				mealRepository, planDayRepository, new PlanItems(foodRepository, recipeRepository, currentUser),
+				dayExerciseService, Mappers.getMapper(DayMapper.class), currentUser);
 		toast.setId(7L);
 		toast.setName("Toast");
 		toast.setServings(2);
 		toast.setIngredients(new ArrayList<>(List.of(new FoodAmount(bread, new BigDecimal("100"), null))));
 		profile.setActivityLevel(ActivityLevel.LIGHT_MOVEMENT);
+		profile.setBirthDate(LocalDate.of(1990, 5, 20));
+		lenient().when(profileRepository.findByUserId(USER_ID)).thenReturn(Optional.of(profile));
+		plan.setExercises(List.of(RUN));
 		plan.setItems(new ArrayList<>(List.of(
 				new PlanItem(breakfast, new FoodAmount(bread, new BigDecimal("60"), TWO_SLICES), null, null),
 				new PlanItem(lunch, null, toast, new BigDecimal("1.5")))));
@@ -372,11 +384,72 @@ class DayServiceTest {
 	}
 
 	@Test
+	void theExercisesOfThePlanAreCopiedWithTheMeals() {
+		verify(dayExerciseService).copy(any(), eq(List.of(RUN)));
+		DayExercise run = exercise(RecordStatus.PENDING);
+		when(dayExerciseRepository.findByDayIdOrderById(1L)).thenReturn(List.of(run));
+
+		service.copyPlan(DATE);
+
+		verify(dayExerciseRepository).deleteAll(List.of(run));
+		verify(dayExerciseService).copy(day, List.of(RUN));
+	}
+
+	@Test
+	void anAnsweredExerciseRecordsTheDay() {
+		List<DayExercise> exercises = List.of(exercise(RecordStatus.SKIPPED));
+		when(dayExerciseRepository.findByDayIdOrderById(1L)).thenReturn(exercises);
+
+		assertThat(service.get(DATE).recorded()).isTrue();
+		assertRejected("day.alreadyRecorded", Map.of(), () -> service.copyPlan(DATE));
+	}
+
+	@Test
+	void theWatchReplacesTheExercisesAndDoesNotRecordTheDay() {
+		assertThat(service.get(DATE).exerciseKcal()).isZero();
+
+		service.saveWatch(DATE, 650, 0L);
+
+		DayResponse response = service.get(DATE);
+		assertThat(response.watch()).isEqualTo(new DayResponse.Watch(650, 0));
+		assertThat(response.exerciseKcal()).isNull();
+		assertThat(response.recorded()).isFalse();
+		// The plan can still be copied, and the watch stays.
+		service.copyPlan(DATE);
+		assertThat(service.get(DATE).watch().activeKcal()).isEqualTo(650);
+
+		service.saveWatch(DATE, null, 0L);
+		assertThat(service.get(DATE).watch().activeKcal()).isNull();
+		assertThat(service.get(DATE).exerciseKcal()).isZero();
+	}
+
+	@Test
+	void theWatchHasItsVersion() {
+		day.setVersion(1);
+
+		assertConflict(() -> service.saveWatch(DATE, 650, 0L));
+		assertThat(day.getActiveKcal()).isNull();
+	}
+
+	@Test
+	void theAgeOfTheEstimatesIsTheOneOfThatDay() {
+		assertThat(service.get(DATE).outsideStudyAge()).isFalse();
+		profile.setBirthDate(DATE.minusYears(60));
+		assertThat(service.get(DATE).outsideStudyAge()).isTrue();
+	}
+
+	@Test
 	void aDayNeverOpenedIsNotFound() {
 		LocalDate other = DATE.minusDays(1);
 
 		assertThatThrownBy(() -> service.get(other)).isInstanceOf(ResourceNotFoundException.class)
 				.extracting("code", "args").containsExactly("day.notFound", Map.of("id", other));
+	}
+
+	private static DayExercise exercise(RecordStatus status) {
+		DayExercise exercise = new DayExercise();
+		exercise.setStatus(status);
+		return exercise;
 	}
 
 	/** Renames, hides and corrects the food and the recipe, and removes the portion. */

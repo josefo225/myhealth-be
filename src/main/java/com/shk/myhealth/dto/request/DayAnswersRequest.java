@@ -11,7 +11,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Body of {@code PATCH /api/v1/days/{date}/items}: the same answer for several items, for example a whole meal.
+ * Body of {@code PATCH /api/v1/days/{date}/items} and {@code .../exercises}: the same answer for several, for example a
+ * whole meal.
  *
  * @param status {@code PENDING} takes the answers back
  */
