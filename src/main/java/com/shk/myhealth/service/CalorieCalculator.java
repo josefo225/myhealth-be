@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.Period;
 
 import com.shk.myhealth.config.Limits;
+import com.shk.myhealth.entity.ActivityLevel;
 import com.shk.myhealth.entity.GoalType;
 import com.shk.myhealth.entity.Profile;
 import com.shk.myhealth.entity.Sex;
@@ -38,7 +39,13 @@ final class CalorieCalculator {
 
 	/** Kcal burned in a day without exercise: resting and daily movement. */
 	static BigDecimal burned(Profile profile, BigDecimal kilos, LocalDate today) {
-		return resting(profile, kilos, today).multiply(profile.getActivityLevel().getFactor());
+		BigDecimal resting = resting(profile, kilos, today);
+		return resting.add(movement(resting, profile.getActivityLevel()));
+	}
+
+	/** Kcal of the daily movement, without exercise. The factor of a level includes resting. */
+	static BigDecimal movement(BigDecimal resting, ActivityLevel level) {
+		return resting.multiply(level.getFactor().subtract(BigDecimal.ONE));
 	}
 
 	/** Kcal burned with an exercise, not rounded. Its MET includes resting, which is already in the day: so MET - 1. */

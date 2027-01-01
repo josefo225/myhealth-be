@@ -32,7 +32,6 @@ import com.shk.myhealth.entity.FoodAmount;
 import com.shk.myhealth.entity.IngredientPortion;
 import com.shk.myhealth.entity.ItemValues;
 import com.shk.myhealth.entity.Meal;
-import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.PlanItem;
 import com.shk.myhealth.entity.Profile;
 import com.shk.myhealth.entity.RecordStatus;
@@ -92,9 +91,11 @@ public class DayService {
 		// A day can't be opened without a profile, so it exists.
 		Profile profile = profileRepository.findByUserId(currentUser.id()).orElseThrow();
 		return new DayResponse(date, day.getActivityLevel(), isRecorded(items, exercises),
-				meals.stream().map(meal -> toResponse(meal, items)).toList(), total(items),
+				meals.stream().map(meal -> toResponse(meal, items)).toList(),
+				NutrientCalculator.rounded(NutrientCalculator.eaten(items)),
 				dayExerciseService.toResponse(exercises, date),
-				day.getActiveKcal() == null ? DayExerciseService.total(exercises) : null,
+				day.getActiveKcal() == null
+						? CalorieCalculator.rounded(DayExerciseService.total(exercises)) : null,
 				CalorieCalculator.outsideStudyAge(profile, date),
 				new DayResponse.Watch(day.getActiveKcal(), day.getVersion()));
 	}
@@ -338,12 +339,6 @@ public class DayService {
 		return new DayResponse.DayMeal(meal.getId(), meal.getName(),
 				items.stream().map(item -> dayMapper.toResponse(item, NutrientCalculator.values(item).name(),
 						NutrientCalculator.rounded(NutrientCalculator.of(item)))).toList(),
-				total(items));
-	}
-
-	/** Only what is confirmed counts. */
-	private static Nutrients total(List<DayItem> items) {
-		return NutrientCalculator.rounded(items.stream().filter(item -> item.getStatus() == RecordStatus.CONFIRMED)
-				.map(NutrientCalculator::of).reduce(NutrientCalculator.ZERO, NutrientCalculator::add));
+				NutrientCalculator.rounded(NutrientCalculator.eaten(items)));
 	}
 }

@@ -3,6 +3,7 @@ package com.shk.myhealth.service;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.util.Collection;
 import java.util.function.UnaryOperator;
 
 import com.shk.myhealth.entity.DayItem;
@@ -12,6 +13,7 @@ import com.shk.myhealth.entity.ItemValues;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.PlanItem;
 import com.shk.myhealth.entity.Recipe;
+import com.shk.myhealth.entity.RecordStatus;
 
 /** The values of an amount of food. Nothing is rounded until {@link #rounded}, for the response. */
 final class NutrientCalculator {
@@ -47,6 +49,12 @@ final class NutrientCalculator {
 	/** With the current values while it isn't confirmed. */
 	static Nutrients of(DayItem item) {
 		return of(values(item), (item.getActual() == null ? item.getPlanned() : item.getActual()).quantity());
+	}
+
+	/** What was eaten in those items: only what is confirmed counts. */
+	static Nutrients eaten(Collection<DayItem> items) {
+		return items.stream().filter(item -> item.getStatus() == RecordStatus.CONFIRMED).map(NutrientCalculator::of)
+				.reduce(ZERO, NutrientCalculator::add);
 	}
 
 	/** The saved values of a confirmed item, or the current ones of its food or recipe. */

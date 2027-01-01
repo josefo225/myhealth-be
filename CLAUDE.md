@@ -216,8 +216,14 @@ something different, this file wins.
   because it says nothing about the planned foods, and copying the plan again keeps it. While the day has it, the
   exercises are shown but their calories aren't added (`exerciseKcal` is `null`).
 - **Days that count:** a day enters the weekly average only if it has some confirmed food and no planned
-  item without an answer. A day never opened is not recorded. The week shows how many days counted and
-  warns about the others.
+  item without an answer. With the watch's calories, a planned exercise without an answer doesn't stop it, because its
+  calories aren't used; the foods always need their answers. The current day never counts until it ends, and a day never
+  opened is not recorded. The week shows how many days counted and warns about the others.
+- **Balance** (`BalanceService`, `/balance`): eaten − burned, by day and by week. It only reads: it never opens a day and nothing
+  calculated is saved. Each day uses its own activity level and goal, and the weight and the age of that day. "Today" is the
+  day of the user's device, sent by the client.
+- **Averages of a week:** eaten and target use the days that count. Burned and the difference only use the ones that also have
+  a weight up to them, so a difference always compares the same days. The weight is the average of the ones recorded that week.
 - **Weeks, not days:** conclusions are made by week (Monday to Sunday), because a single day says very
   little.
 - **Weekly result:** on track, slower than the goal, faster than the goal or not enough data. When the goal

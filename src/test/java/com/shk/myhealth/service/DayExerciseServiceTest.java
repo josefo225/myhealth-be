@@ -98,7 +98,7 @@ class DayExerciseServiceTest {
 	void whatIsPlannedIsPendingAndDoesNotCount() {
 		assertThat(get(1)).isEqualTo(new DayResponse.DayExercise(1L, RecordStatus.PENDING, Exercise.RUNNING, "KMH_10", 30,
 				null, 332, false, 0));
-		assertThat(DayExerciseService.total(exercises)).isZero();
+		assertThat(CalorieCalculator.rounded(DayExerciseService.total(exercises))).isZero();
 
 		hasWeight(false);
 		assertThat(get(1).kcal()).isNull();
@@ -107,7 +107,7 @@ class DayExerciseServiceTest {
 	@Test
 	void whatIsConfirmedNeverChanges() {
 		service.answerAll(DATE, all(RecordStatus.CONFIRMED));
-		assertThat(DayExerciseService.total(exercises)).isEqualTo(476);
+		assertThat(CalorieCalculator.rounded(DayExerciseService.total(exercises))).isEqualTo(476);
 
 		weight.setKilos(new BigDecimal("100"));
 		assertThat(get(1).kcal()).isEqualTo(332);
@@ -149,7 +149,7 @@ class DayExerciseServiceTest {
 		assertThat(get(1).kcal()).isEqualTo(250);
 
 		service.answer(DATE, 1L, confirm(null, 300));
-		assertThat(DayExerciseService.total(exercises)).isEqualTo(300);
+		assertThat(CalorieCalculator.rounded(DayExerciseService.total(exercises))).isEqualTo(300);
 
 		service.answer(DATE, 1L, new DayExerciseAnswerRequest(RecordStatus.CONFIRMED, null, null, true, 0L));
 		assertThat(get(1).kcal()).isEqualTo(664);

@@ -25,6 +25,11 @@ final class DateRules {
 		}
 	}
 
+	/** Whether it is today somewhere in the world: the server doesn't know the user's zone. */
+	static boolean isToday(LocalDate date) {
+		return !date.isBefore(LocalDate.now(Limits.LATEST_ZONE)) && !date.isAfter(LocalDate.now(Limits.EARLIEST_ZONE));
+	}
+
 	static BusinessRuleException taken(String resource, LocalDate date) {
 		return new BusinessRuleException(resource + ".dateTaken", "There is already a " + resource + " on " + date,
 				Map.of("date", date));
