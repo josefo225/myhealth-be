@@ -1,7 +1,8 @@
-package com.shk.myhealth.service;
+package com.shk.myhealth.client.usda;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -11,7 +12,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeSet;
-import java.util.function.Supplier;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -26,17 +33,19 @@ import org.springframework.web.client.RestClientResponseException;
 import com.shk.myhealth.config.Limits;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.Portion;
-import com.shk.myhealth.exception.UsdaException;
 
 /**
  * Reads foods from the USDA's FoodData Central (https://fdc.nal.usda.gov/api-guide), without its
  * <em>Branded</em> collection. Foods without one of the four values are left out: an empty value
  * is not a 0. The logs never have the key or what the user searches.
+ * <p>
+ * It hides the USDA's JSON and errors: outside this package there are only its methods, what they
+ * return and {@link UsdaException}.
  */
 @Component
 public class UsdaClient {
 
-	static final int PAGE_SIZE = 20;
+	public static final int PAGE_SIZE = 20;
 
 	private static final Logger log = LoggerFactory.getLogger(UsdaClient.class);
 
@@ -54,9 +63,19 @@ public class UsdaClient {
 			"nlea");
 	private static final String NO_UNIT = "undetermined";
 
-	private final RestClient restClient;
+	/** Sometimes the USDA answers 400 to a correct request, and the same one works right after. */
+	private static final int MAX_TRIES = 3;
 
-	public UsdaClient(RestClient.Builder builder, @Value("${myhealth.usda.api-key}") String apiKey) {
+	/** Each try has its own virtual thread, so the wait can end at any moment. */
+	private static final ExecutorService THREADS = Executors.newVirtualThreadPerTaskExecutor();
+
+	private final RestClient restClient;
+	private final Duration timeLimit;
+
+	/** @param timeLimit the most a user waits, with all the tries */
+	public UsdaClient(RestClient.Builder builder, @Value("${myhealth.usda.api-key}") String apiKey,
+			@Value("${spring.http.clients.read-timeout}") Duration timeLimit) {
+		this.timeLimit = timeLimit;
 		// In a header: a URL can end up in a log.
 		this.restClient = builder.baseUrl(URL).defaultHeader("X-Api-Key", apiKey).build();
 	}
@@ -65,11 +84,11 @@ public class UsdaClient {
 	 * @param foods one page, sometimes with fewer than {@link #PAGE_SIZE} because of the ones left out
 	 * @param total all the results, also the ones left out
 	 */
-	record SearchPage(List<UsdaFood> foods, long total) {
+	public record SearchPage(List<UsdaFood> foods, long total) {
 	}
 
 	/** @param page from 0 */
-	SearchPage search(String query, int page) {
+	public SearchPage search(String query, int page) {
 		SearchAnswer answer = call(() -> restClient.get()
 				.uri(uri -> uri.path("/foods/search")
 						.queryParam("query", "{query}")
@@ -88,7 +107,7 @@ public class UsdaClient {
 	}
 
 	/** @return empty when it doesn't exist, is a packaged product or doesn't have the four values */
-	Optional<UsdaFood> find(Long fdcId) {
+	public Optional<UsdaFood> find(Long fdcId) {
 		FoodAnswer food;
 		try {
 			food = call(() -> restClient.get().uri("/food/{fdcId}", fdcId).retrieve()
@@ -105,19 +124,49 @@ public class UsdaClient {
 				portions(food.foodPortions()));
 	}
 
-	/** Any failure is a {@link UsdaException}. Only its type is logged: the message has the URL, with the search. */
-	private static <T> T call(Supplier<T> request) {
-		try {
-			return request.get();
-		} catch (RestClientResponseException ex) {
-			if (ex.getStatusCode().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
-				log.warn("USDA: too many requests in the last hour");
-				throw new UsdaException("usda.limit", "Too many searches in the last hour. Try again later.");
+	/**
+	 * Repeats only a 400, at once: it isn't a sign of a busy service, and the user is waiting. The time limit is for all
+	 * the tries together: when it ends, the one in progress is cancelled.
+	 */
+	private <T> T call(Callable<T> request) {
+		long end = System.nanoTime() + timeLimit.toNanos();
+		for (int attempt = 1;; attempt++) {
+			Future<T> answer = THREADS.submit(request);
+			try {
+				return answer.get(end - System.nanoTime(), TimeUnit.NANOSECONDS);
+			} catch (ExecutionException ex) {
+				if (!hasStatus(ex.getCause(), HttpStatus.BAD_REQUEST) || attempt == MAX_TRIES) {
+					throw failure(ex.getCause());
+				}
+				log.warn("USDA: status 400 in try {} of {}, repeating it", attempt, MAX_TRIES);
+			} catch (TimeoutException ex) {
+				answer.cancel(true);
+				throw unavailable("no answer in " + timeLimit.toMillis() + " ms, try " + attempt);
+			} catch (InterruptedException ex) {
+				answer.cancel(true);
+				Thread.currentThread().interrupt();
+				throw unavailable("interrupted");
 			}
-			throw unavailable("status " + ex.getStatusCode().value());
-		} catch (RestClientException ex) {
-			throw unavailable(ex.getClass().getSimpleName());
 		}
+	}
+
+	private static boolean hasStatus(Throwable cause, HttpStatus status) {
+		return cause instanceof RestClientResponseException ex && ex.getStatusCode().isSameCodeAs(status);
+	}
+
+	/** Any failure of the USDA is a {@link UsdaException}. Only its type is logged: the message has the URL, with the search. */
+	private static RuntimeException failure(Throwable cause) {
+		if (hasStatus(cause, HttpStatus.TOO_MANY_REQUESTS)) {
+			log.warn("USDA: too many requests in the last hour");
+			return new UsdaException("usda.limit", "Too many searches in the last hour. Try again later.");
+		}
+		if (cause instanceof RestClientResponseException ex) {
+			return unavailable("status " + ex.getStatusCode().value());
+		}
+		if (cause instanceof RestClientException) {
+			return unavailable(cause.getClass().getSimpleName());
+		}
+		return cause instanceof RuntimeException ex ? ex : new IllegalStateException(cause);
 	}
 
 	private static UsdaException unavailable(String reason) {

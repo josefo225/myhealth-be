@@ -30,6 +30,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.shk.myhealth.client.usda.UsdaException;
 import com.shk.myhealth.config.RequestLoggingFilter;
 
 import jakarta.validation.ConstraintViolation;

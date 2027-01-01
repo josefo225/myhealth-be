@@ -1,4 +1,4 @@
-package com.shk.myhealth.exception;
+package com.shk.myhealth.client.usda;
 
 /**
  * The USDA's service can't answer now. Maps to 503, with the code {@code usda.unavailable} or

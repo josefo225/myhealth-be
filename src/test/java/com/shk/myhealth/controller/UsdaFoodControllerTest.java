@@ -18,12 +18,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.shk.myhealth.client.usda.UsdaException;
 import com.shk.myhealth.dto.response.FoodResponse;
 import com.shk.myhealth.dto.response.UsdaFoodResponse;
 import com.shk.myhealth.dto.response.UsdaFoodResponse.SavedFood;
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.exception.ResourceNotFoundException;
-import com.shk.myhealth.exception.UsdaException;
 import com.shk.myhealth.service.UsdaFoodService;
 
 class UsdaFoodControllerTest {

@@ -26,6 +26,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 
+import com.shk.myhealth.client.usda.UsdaClient;
+import com.shk.myhealth.client.usda.UsdaFood;
 import com.shk.myhealth.config.CurrentUser;
 import com.shk.myhealth.dto.response.FoodResponse;
 import com.shk.myhealth.dto.response.UsdaFoodResponse;
