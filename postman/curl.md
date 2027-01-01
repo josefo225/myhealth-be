@@ -211,6 +211,26 @@ curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/days
 # Delete something added
 curl -H "Authorization: Bearer $TOKEN" -X DELETE "http://localhost:8083/api/v1/days/2026-01-05/items/3?version=0"
 
+# Confirm an exercise with other minutes, or with calories typed by the user ("kcal"). "estimate": true goes back
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/days/2026-01-05/exercises/1 \
+  -H "Content-Type: application/json" -d '{"status": "CONFIRMED", "minutes": 45, "version": 0}'
+
+# The same answer for several exercises
+curl -H "Authorization: Bearer $TOKEN" -X PATCH http://localhost:8083/api/v1/days/2026-01-05/exercises \
+  -H "Content-Type: application/json" -d '{"status": "CONFIRMED", "items": [{"id": 2, "version": 0}]}'
+
+# Add an exercise that wasn't planned ("kcal" is optional)
+curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/days/2026-01-05/exercises \
+  -H "Content-Type: application/json" -d '{"exercise": "YOGA", "level": "HATHA", "minutes": 60}'
+
+# Delete an added exercise
+curl -H "Authorization: Bearer $TOKEN" -X DELETE "http://localhost:8083/api/v1/days/2026-01-05/exercises/3?version=0"
+
+# Type the active calories of the watch, and remove them
+curl -H "Authorization: Bearer $TOKEN" -X PUT http://localhost:8083/api/v1/days/2026-01-05/watch \
+  -H "Content-Type: application/json" -d '{"activeKcal": 650, "version": 0}'
+curl -H "Authorization: Bearer $TOKEN" -X DELETE "http://localhost:8083/api/v1/days/2026-01-05/watch?version=1"
+
 # Copy the plan again, while the day has no answers
 curl -H "Authorization: Bearer $TOKEN" -X POST http://localhost:8083/api/v1/days/2026-01-05/copy-plan
 ```

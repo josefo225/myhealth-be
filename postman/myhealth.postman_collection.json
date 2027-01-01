@@ -1211,6 +1211,162 @@
           }
         },
         {
+          "name": "Answer an exercise",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"minutes\": 45,\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/exercises/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "exercises",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Answer several exercises",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"items\": [\n    {\n      \"id\": 2,\n      \"version\": 0\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/exercises",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "exercises"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add an exercise",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exercise\": \"YOGA\",\n  \"level\": \"HATHA\",\n  \"minutes\": 60,\n  \"kcal\": 120\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/exercises",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "exercises"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete an added exercise",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/exercises/3?version=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "exercises",
+                "3"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Save the watch's calories",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activeKcal\": 650,\n  \"version\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/watch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "watch"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete the watch's calories",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/days/2026-01-05/watch?version=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "days",
+                "2026-01-05",
+                "watch"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Copy the plan again",
           "request": {
             "method": "POST",

@@ -1,43 +1,18 @@
 package com.shk.myhealth.entity;
 
-import java.time.Instant;
-
-import org.hibernate.annotations.JdbcType;
-import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedBy;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 
 /** A food or a recipe in a meal of a day, with the user's answer. */
 @Entity
 @Table(name = "day_item")
-@EntityListeners(AuditingEntityListener.class)
-public class DayItem {
-
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
-
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "day_record_id", updatable = false)
-	private DayRecord day;
+public class DayItem extends DayEntry {
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "meal_id")
@@ -52,11 +27,6 @@ public class DayItem {
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "recipe_id")
 	private Recipe recipe;
-
-	@Enumerated(EnumType.STRING)
-	@JdbcType(PostgreSQLEnumJdbcType.class)
-	@Column(columnDefinition = "record_status")
-	private RecordStatus status;
 
 	/** What the plan said; {@code null} when the user added the item. */
 	@Embedded
@@ -74,33 +44,15 @@ public class DayItem {
 	@Embedded
 	private ItemValues values;
 
-	@Version
-	private long version;
-
-	@CreatedDate
-	@Column(updatable = false)
-	private Instant createdAt;
-
-	@LastModifiedDate
-	private Instant updatedAt;
-
-	@LastModifiedBy
-	private String updatedBy;
-
-	public Long getId() {
-		return id;
+	@Override
+	public boolean isPlanned() {
+		return planned != null;
 	}
 
-	public void setId(Long id) {
-		this.id = id;
-	}
-
-	public DayRecord getDay() {
-		return day;
-	}
-
-	public void setDay(DayRecord day) {
-		this.day = day;
+	@Override
+	public void clear() {
+		actual = null;
+		values = null;
 	}
 
 	public Meal getMeal() {
@@ -127,14 +79,6 @@ public class DayItem {
 		this.recipe = recipe;
 	}
 
-	public RecordStatus getStatus() {
-		return status;
-	}
-
-	public void setStatus(RecordStatus status) {
-		this.status = status;
-	}
-
 	public DayAmount getPlanned() {
 		return planned;
 	}
@@ -157,25 +101,5 @@ public class DayItem {
 
 	public void setValues(ItemValues values) {
 		this.values = values;
-	}
-
-	public long getVersion() {
-		return version;
-	}
-
-	public void setVersion(long version) {
-		this.version = version;
-	}
-
-	public Instant getCreatedAt() {
-		return createdAt;
-	}
-
-	public Instant getUpdatedAt() {
-		return updatedAt;
-	}
-
-	public String getUpdatedBy() {
-		return updatedBy;
 	}
 }

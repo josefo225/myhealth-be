@@ -3,6 +3,7 @@ package com.shk.myhealth.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,14 +39,17 @@ public class ExerciseService {
 		DateRules.check("exercise", date);
 		Profile profile = profileRepository.findByUserId(currentUser.id()).orElseThrow(
 				() -> new BusinessRuleException("exercise.profileMissing", "The user has no profile yet", Map.of()));
-		Weight weight = weightRepository
-				.findFirstByUserIdAndDateLessThanEqualOrderByDateDesc(currentUser.id(), date)
-				.orElseThrow(() -> new BusinessRuleException("exercise.weightMissing",
-						"The user has no weight up to " + date, Map.of("date", date)));
+		Weight weight = weight(date).orElseThrow(() -> new BusinessRuleException("exercise.weightMissing",
+				"The user has no weight up to " + date, Map.of("date", date)));
 		BigDecimal kcal = CalorieCalculator.exercise(level.met(), weight.getKilos(), minutes);
 		return new ExerciseEstimateResponse(exercise, level.name(), minutes, date,
 				CalorieCalculator.rounded(kcal), weight.getKilos(), weight.getDate(),
 				CalorieCalculator.outsideStudyAge(profile, date));
+	}
+
+	/** The one for the exercises of that day: the last one up to it. */
+	public Optional<Weight> weight(LocalDate date) {
+		return weightRepository.findFirstByUserIdAndDateLessThanEqualOrderByDateDesc(currentUser.id(), date);
 	}
 
 	static Exercise.Level level(Exercise exercise, String name) {

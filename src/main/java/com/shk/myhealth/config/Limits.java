@@ -72,6 +72,11 @@ public final class Limits {
 	/** The daily record: what the user can add to a meal, and how many items can be answered at once. */
 	public static final int MAX_ADDED_ITEMS = 30;
 	public static final int MAX_ANSWERS = 300;
+	/** In a day, besides the planned ones. */
+	public static final int MAX_ADDED_EXERCISES = 10;
+	/** The calories typed for one exercise, and the active ones of a watch in a day: they only catch typing mistakes. */
+	public static final int MAX_EXERCISE_KCAL = 5000;
+	public static final int MAX_ACTIVE_KCAL = 10000;
 
 	/** The ages of the Compendium of Physical Activities: outside them the calories are less reliable. */
 	public static final int MIN_COMPENDIUM_AGE = 19;

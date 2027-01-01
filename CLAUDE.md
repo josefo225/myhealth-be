@@ -200,13 +200,21 @@ something different, this file wins.
 - **Opening a day** (`PUT /days/{date}`) saves it with a copy of the plan, once: today or any past day, never a future one.
   A `GET` never opens it. A day opened and without answers is "not recorded" (`recorded`), so opening it by mistake doesn't
   change the averages. The plan can be copied again only while nothing is confirmed, skipped or added.
-- **Answers of a day** (`DayItem`): each item is pending, confirmed or skipped, and an answer can be taken back. The planned
-  amount stays next to the real one. What the user adds is confirmed at once and can be deleted; what was planned
-  can only be skipped. The version is in each item and not in the day, so quick answers to different items never conflict.
+- **Answers of a day** (`DayItem` for foods and recipes, `DayExercise` for exercises, with the same rules in
+  `DayAnswers`): each is pending, confirmed or skipped, and an answer can be taken back. The planned amount stays next
+  to the real one. What the user adds is confirmed at once and can be deleted; what was planned can only be skipped.
+  The version is in each item and not in the day, so quick answers to different items never conflict.
 - **What a confirmed item saves:** the name of the food or recipe and its values, before applying the amount. Changing only the
   amount uses them; taking the answer back and confirming again takes the current ones. An item that isn't confirmed
   shows the current name and values, and can always be confirmed, also when its food or recipe is hidden. A portion keeps
   the size it had in the plan, also when the food changes it or removes it.
+- **Calories of a day's exercise:** confirming it saves the MET and the kilos of its estimate, so changing only the
+  minutes calculates it again with the same ones. Calories typed by the user replace the estimate and never change
+  alone, also when the minutes change: the user types others, goes back to the estimate or takes the answer back.
+  Without a weight up to that day there is no estimate, so they must be typed.
+- **The watch in a day** is a number of the day (`DayRecord`), with its own version. It doesn't make the day recorded,
+  because it says nothing about the planned foods, and copying the plan again keeps it. While the day has it, the
+  exercises are shown but their calories aren't added (`exerciseKcal` is `null`).
 - **Days that count:** a day enters the weekly average only if it has some confirmed food and no planned
   item without an answer. A day never opened is not recorded. The week shows how many days counted and
   warns about the others.
