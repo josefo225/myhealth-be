@@ -69,6 +69,10 @@ week, together with the weight, if the diet needs a change.
       and kilos of each set, so the history doesn't depend on a gym app. The volume is calculated. A list
       of about 50 gym exercises, and the user can add their own.
       - To decide: exercises without weight or by time, and if the weekly plan includes the routine.
+- [ ] **A package for the clients of other services** (no change for the user): `UsdaClient` and `UsdaFood` move from
+      `service/` to `client/usda/`. The client is the facade: it hides the USDA's JSON, and the services only see
+      its methods and `UsdaFood`. `UsdaFoodService` stays in `service/`. The list of packages in `CLAUDE.md`
+      changes too.
 
 ## Phase 2: extras
 
