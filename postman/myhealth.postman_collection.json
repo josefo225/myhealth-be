@@ -1563,6 +1563,123 @@
           }
         }
       ]
+    },
+    {
+      "name": "Balance",
+      "item": [
+        {
+          "name": "Get the balance of a day",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "pm.variables.set('today', new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/balance/days/2026-01-05?today={{today}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "balance",
+                "days",
+                "2026-01-05"
+              ],
+              "query": [
+                {
+                  "key": "today",
+                  "value": "{{today}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List the weeks",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "pm.variables.set('today', new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/balance/weeks?today={{today}}&page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "balance",
+                "weeks"
+              ],
+              "query": [
+                {
+                  "key": "today",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get a week",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "pm.variables.set('today', new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/balance/weeks/2026-01-05?today={{today}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "balance",
+                "weeks",
+                "2026-01-05"
+              ],
+              "query": [
+                {
+                  "key": "today",
+                  "value": "{{today}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

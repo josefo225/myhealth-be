@@ -262,3 +262,16 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8083/api/v1/goals/curren
 # List goals, newest first (all optional: page, size, sort)
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/goals?page=0&size=20&sort=startDate,desc"
 ```
+
+## Balance
+
+```bash
+# What was eaten and burned in a day. "today" is always the current date
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/balance/days/2026-01-05?today=$(date +%F)"
+
+# The weeks, newest first
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/balance/weeks?today=$(date +%F)&page=0&size=20"
+
+# A week with its seven days
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/balance/weeks/2026-01-05?today=$(date +%F)"
+```

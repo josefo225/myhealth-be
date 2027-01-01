@@ -61,6 +61,8 @@ week, together with the weight, if the diet needs a change.
       eaten and burned, the days not recorded (with a warning), the change in weight and the result: on
       track, slower than the goal, faster than the goal or not enough data. After two weeks of records it
       suggests a new target from the real average burned. Numbers and a comparison, never medical advice.
+      - Done: the balance of each day, and the weeks with their averages and the days that count.
+      - Missing: the result of each week against the goal, and the suggested target.
       - To decide: the difference from the goal that still counts as on track.
 - [ ] **Strength log:** the exercises of a strength session (bench press, squat...) with the repetitions
       and kilos of each set, so the history doesn't depend on a gym app. The volume is calculated. A list

@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.NoRepositoryBean;
 
 import com.shk.myhealth.entity.DayEntry;
+import com.shk.myhealth.entity.RecordStatus;
 
 import jakarta.persistence.LockModeType;
 
@@ -19,6 +20,12 @@ public interface DayEntryRepository<T extends DayEntry> extends JpaRepository<T,
 
 	/** In their order: the ones of the plan, and then the added ones. */
 	List<T> findByDayIdOrderById(Long dayId);
+
+	/** Of all those days, both included. */
+	List<T> findByDayUserIdAndDayDateBetween(UUID userId, LocalDate from, LocalDate to);
+
+	/** One of the oldest day that has another status. */
+	Optional<T> findFirstByDayUserIdAndStatusNotOrderByDayDate(UUID userId, RecordStatus status);
 
 	/** Waits for the answers to these entries that are being saved, and reads them as they end. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)

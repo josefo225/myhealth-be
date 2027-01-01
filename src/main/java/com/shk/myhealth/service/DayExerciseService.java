@@ -2,6 +2,7 @@ package com.shk.myhealth.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -139,11 +140,10 @@ public class DayExerciseService {
 		}).toList();
 	}
 
-	/** Only what is confirmed counts. Rounded at the end. */
-	static int total(List<DayExercise> exercises) {
-		return CalorieCalculator.rounded(exercises.stream()
-				.filter(exercise -> exercise.getStatus() == RecordStatus.CONFIRMED)
-				.map(exercise -> kcal(exercise, null)).reduce(BigDecimal.ZERO, BigDecimal::add));
+	/** Only what is confirmed counts. Not rounded. */
+	static BigDecimal total(Collection<DayExercise> exercises) {
+		return exercises.stream().filter(exercise -> exercise.getStatus() == RecordStatus.CONFIRMED)
+				.map(exercise -> kcal(exercise, null)).reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
 
 	private DayRecord find(LocalDate date) {

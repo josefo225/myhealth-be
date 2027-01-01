@@ -123,9 +123,7 @@ public class GoalService {
 	 * @param current {@code null} when the user has no goal yet
 	 */
 	private static void checkStartDate(LocalDate startDate, Goal current) {
-		LocalDate min = LocalDate.now(Limits.LATEST_ZONE);
-		LocalDate max = LocalDate.now(Limits.EARLIEST_ZONE);
-		if (startDate.isBefore(min) || startDate.isAfter(max)) {
+		if (!DateRules.isToday(startDate)) {
 			throw new BusinessRuleException("goal.startDateNotToday", "The goal must start today: " + startDate,
 					Map.of("startDate", startDate));
 		}
