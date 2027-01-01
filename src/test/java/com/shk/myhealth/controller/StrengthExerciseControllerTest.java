@@ -2,6 +2,7 @@ package com.shk.myhealth.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -23,11 +25,14 @@ import com.shk.myhealth.dto.request.StrengthExerciseCreateRequest;
 import com.shk.myhealth.dto.request.StrengthExerciseUpdateRequest;
 import com.shk.myhealth.dto.response.OwnStrengthExerciseResponse;
 import com.shk.myhealth.dto.response.StrengthExerciseListResponse;
+import com.shk.myhealth.dto.response.StrengthExerciseResponse;
+import com.shk.myhealth.dto.response.StrengthHistoryResponse;
 import com.shk.myhealth.entity.MuscleGroup;
 import com.shk.myhealth.entity.StrengthExercise;
 import com.shk.myhealth.entity.StrengthType;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.service.StrengthExerciseService;
+import com.shk.myhealth.service.StrengthSessionService;
 
 class StrengthExerciseControllerTest {
 
@@ -36,24 +41,43 @@ class StrengthExerciseControllerTest {
 			MuscleGroup.BACK, StrengthType.TIME, true, 2);
 
 	private StrengthExerciseService service;
+	private StrengthSessionService sessionService;
 	private MockMvc mockMvc;
 
 	@BeforeEach
 	void setUp() {
 		service = mock(StrengthExerciseService.class);
-		mockMvc = ControllerTestSupport.mockMvc(new StrengthExerciseController(service));
+		sessionService = mock(StrengthSessionService.class);
+		mockMvc = ControllerTestSupport.mockMvc(new StrengthExerciseController(service, sessionService));
 	}
 
 	@Test
 	void theListHasTheTwoKinds() throws Exception {
 		when(service.list()).thenReturn(new StrengthExerciseListResponse(
-				List.of(new StrengthExerciseListResponse.Fixed(StrengthExercise.DIP)), List.of(HANG)));
+				List.of(new StrengthExerciseListResponse.Fixed(StrengthExercise.DIP, LocalDate.of(2026, 1, 5))),
+				List.of(new StrengthExerciseListResponse.Own(7L, "Hang", MuscleGroup.BACK, StrengthType.TIME, true, 2,
+						null))));
 
 		mockMvc.perform(get(PATH)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.fixed[0].exercise").value("DIP"))
 				.andExpect(jsonPath("$.fixed[0].muscleGroup").value("CHEST"))
 				.andExpect(jsonPath("$.fixed[0].type").value("BODY_WEIGHT"))
+				.andExpect(jsonPath("$.fixed[0].lastUsed").value("2026-01-05"))
 				.andExpect(jsonPath("$.own[0].id").value(7)).andExpect(jsonPath("$.own[0].name").value("Hang"));
+	}
+
+	@Test
+	void historyOfAFixedOneOrAnOwnOne() throws Exception {
+		LocalDate from = LocalDate.of(2025, 10, 5);
+		when(sessionService.history(StrengthExercise.DIP, null, from)).thenReturn(
+				new StrengthHistoryResponse(new StrengthExerciseResponse(StrengthExercise.DIP), List.of()));
+
+		mockMvc.perform(get(PATH + "/history?exercise=DIP&from=2025-10-05")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.exercise.exercise").value("DIP")).andExpect(jsonPath("$.sessions").isEmpty());
+		mockMvc.perform(get(PATH + "/history?ownExerciseId=7&from=2025-10-05")).andExpect(status().isOk());
+		verify(sessionService).history(null, 7L, from);
+		mockMvc.perform(get(PATH + "/history?exercise=DIP")).andExpect(status().isBadRequest());
+		mockMvc.perform(get(PATH + "/history?exercise=OTHER&from=2025-10-05")).andExpect(status().isBadRequest());
 	}
 
 	@Test

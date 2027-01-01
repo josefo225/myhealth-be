@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,6 +41,8 @@ import com.shk.myhealth.exception.BusinessRuleException;
 import com.shk.myhealth.exception.ResourceNotFoundException;
 import com.shk.myhealth.mapper.StrengthExerciseMapper;
 import com.shk.myhealth.repository.OwnStrengthExerciseRepository;
+import com.shk.myhealth.repository.StrengthLastUse;
+import com.shk.myhealth.repository.StrengthSessionExerciseRepository;
 
 @ExtendWith(MockitoExtension.class)
 class StrengthExerciseServiceTest {
@@ -49,6 +53,8 @@ class StrengthExerciseServiceTest {
 
 	@Mock
 	private OwnStrengthExerciseRepository repository;
+	@Mock
+	private StrengthSessionExerciseRepository sessionExerciseRepository;
 	@Spy
 	private StrengthExerciseMapper mapper = Mappers.getMapper(StrengthExerciseMapper.class);
 	@Mock
@@ -66,13 +72,17 @@ class StrengthExerciseServiceTest {
 	@Test
 	void theListHasTheFixedOnesAndTheOwnOnes() {
 		when(repository.findByUserIdOrderByName(USER_ID)).thenReturn(List.of(exercise(7L, "Hang", false)));
+		List<StrengthLastUse> uses = List.of(use(StrengthExercise.PLANK, null, 5), use(null, 7L, 6));
+		when(sessionExerciseRepository.findLastUses(USER_ID)).thenReturn(uses);
 
 		StrengthExerciseListResponse list = service.list();
 
-		assertThat(list.fixed()).hasSize(50).contains(new StrengthExerciseListResponse.Fixed(
-				StrengthExercise.PLANK, MuscleGroup.CORE, StrengthType.TIME));
-		assertThat(list.own()).containsExactly(
-				new OwnStrengthExerciseResponse(7L, "Hang", MuscleGroup.BACK, StrengthType.TIME, false, 2));
+		assertThat(list.fixed()).hasSize(50).contains(
+				new StrengthExerciseListResponse.Fixed(StrengthExercise.PLANK, MuscleGroup.CORE, StrengthType.TIME,
+						LocalDate.of(2026, 1, 5)),
+				new StrengthExerciseListResponse.Fixed(StrengthExercise.DIP, null));
+		assertThat(list.own()).containsExactly(new StrengthExerciseListResponse.Own(7L, "Hang", MuscleGroup.BACK,
+				StrengthType.TIME, false, 2, LocalDate.of(2026, 1, 6)));
 	}
 
 	@Test
@@ -118,6 +128,23 @@ class StrengthExerciseServiceTest {
 	}
 
 	@Test
+	void theTypeCantChangeOnceASessionHasTheExercise() {
+		when(repository.findByIdAndUserId(7L, USER_ID)).thenReturn(Optional.of(exercise(7L, "Hang", true)));
+		when(sessionExerciseRepository.existsByOwnExerciseId(7L)).thenReturn(true);
+		StrengthExerciseUpdateRequest otherType = new StrengthExerciseUpdateRequest("Hang", MuscleGroup.BACK,
+				StrengthType.WEIGHT, 2L);
+
+		assertThatThrownBy(() -> service.update(7L, otherType)).extracting("code", "args")
+				.containsExactly("strengthExercise.typeInUse", Map.of("type", StrengthType.TIME));
+		verify(repository, never()).saveAndFlush(any());
+		// The name and the group still can.
+		service.update(7L, new StrengthExerciseUpdateRequest("Dead hang", MuscleGroup.ARMS, StrengthType.TIME, 2L));
+
+		when(sessionExerciseRepository.existsByOwnExerciseId(7L)).thenReturn(false);
+		assertThat(service.update(7L, otherType).type()).isEqualTo(StrengthType.WEIGHT);
+	}
+
+	@Test
 	void hideAndShow() {
 		when(repository.findByIdAndUserId(7L, USER_ID)).thenReturn(Optional.of(exercise(7L, "Hang", true)));
 
@@ -142,6 +169,14 @@ class StrengthExerciseServiceTest {
 
 		assertThatThrownBy(() -> service.update(9L, update(0))).isInstanceOf(ResourceNotFoundException.class)
 				.extracting("code").isEqualTo("strengthExercise.notFound");
+	}
+
+	private static StrengthLastUse use(StrengthExercise exercise, Long ownExerciseId, int day) {
+		StrengthLastUse use = mock(StrengthLastUse.class);
+		lenient().when(use.getExercise()).thenReturn(exercise);
+		lenient().when(use.getOwnExerciseId()).thenReturn(ownExerciseId);
+		lenient().when(use.getDate()).thenReturn(LocalDate.of(2026, 1, day));
+		return use;
 	}
 
 	private static StrengthExerciseUpdateRequest update(long version) {

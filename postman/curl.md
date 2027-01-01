@@ -264,6 +264,44 @@ curl -H "Authorization: Bearer $TOKEN" -X PATCH http://localhost:8083/api/v1/str
   -H "Content-Type: application/json" -d '{"active": false, "version": 1}'
 ```
 
+## Strength sessions
+
+```bash
+# List the sessions, newest first
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/strength-sessions?page=0&size=20"
+
+# Create today's session, empty
+curl -H "Authorization: Bearer $TOKEN" -X PUT "http://localhost:8083/api/v1/strength-sessions/$(date +%F)"
+
+# The same with the exercises of another day, as not done
+curl -H "Authorization: Bearer $TOKEN" -X PUT "http://localhost:8083/api/v1/strength-sessions/$(date +%F)?copyFrom=2026-01-05"
+
+# Get a session
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/strength-sessions/$(date +%F)"
+
+# Add a fixed exercise, or an own one with {"ownExerciseId": 1}
+curl -H "Authorization: Bearer $TOKEN" -X POST "http://localhost:8083/api/v1/strength-sessions/$(date +%F)/exercises" \
+  -H "Content-Type: application/json" -d '{"exercise": "BENCH_PRESS"}'
+
+# Save all the sets of an exercise (10 is its id in the session, and the version is its own)
+curl -H "Authorization: Bearer $TOKEN" -X PUT "http://localhost:8083/api/v1/strength-sessions/$(date +%F)/exercises/10/sets" \
+  -H "Content-Type: application/json" \
+  -d '{"sets": [{"kilos": 60, "repetitions": 8, "warmUp": false, "done": true}], "version": 0}'
+
+# Change the order of the exercises (all their ids)
+curl -H "Authorization: Bearer $TOKEN" -X PUT "http://localhost:8083/api/v1/strength-sessions/$(date +%F)/order" \
+  -H "Content-Type: application/json" -d '{"exerciseIds": [11, 10]}'
+
+# Remove an exercise, with its version
+curl -H "Authorization: Bearer $TOKEN" -X DELETE "http://localhost:8083/api/v1/strength-sessions/$(date +%F)/exercises/10?version=1"
+
+# Delete the session with everything in it, with the version of the session
+curl -H "Authorization: Bearer $TOKEN" -X DELETE "http://localhost:8083/api/v1/strength-sessions/$(date +%F)?version=5"
+
+# The history of an exercise (or ownExerciseId=1) since a day
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8083/api/v1/strength-exercises/history?exercise=BENCH_PRESS&from=2026-01-01"
+```
+
 ## Goals
 
 ```bash
