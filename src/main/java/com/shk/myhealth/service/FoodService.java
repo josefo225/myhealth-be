@@ -14,6 +14,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.shk.myhealth.client.usda.UsdaFood;
 import com.shk.myhealth.config.CurrentUser;
 import com.shk.myhealth.config.Limits;
 import com.shk.myhealth.dto.request.FoodActiveRequest;

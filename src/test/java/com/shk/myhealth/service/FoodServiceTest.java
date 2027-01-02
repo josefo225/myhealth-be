@@ -30,6 +30,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
+import com.shk.myhealth.client.usda.UsdaFood;
 import com.shk.myhealth.config.CurrentUser;
 import com.shk.myhealth.dto.request.FoodActiveRequest;
 import com.shk.myhealth.dto.request.FoodCreateRequest;

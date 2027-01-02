@@ -1,4 +1,4 @@
-package com.shk.myhealth.service;
+package com.shk.myhealth.client.usda;
 
 import java.util.List;
 
@@ -11,5 +11,5 @@ import com.shk.myhealth.entity.Portion;
  * @param per100   for 100 g: the USDA never uses milliliters
  * @param portions empty in the results of a search
  */
-record UsdaFood(Long fdcId, String name, String collection, Nutrients per100, List<Portion> portions) {
+public record UsdaFood(Long fdcId, String name, String collection, Nutrients per100, List<Portion> portions) {
 }

@@ -1,4 +1,4 @@
-package com.shk.myhealth.service;
+package com.shk.myhealth.client.usda;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -24,7 +25,6 @@ import org.springframework.web.client.RestClient;
 
 import com.shk.myhealth.entity.Nutrients;
 import com.shk.myhealth.entity.Portion;
-import com.shk.myhealth.exception.UsdaException;
 
 /** With the JSON the USDA really sends (shortened), never calling it. */
 class UsdaClientTest {
@@ -39,7 +39,7 @@ class UsdaClientTest {
 	void setUp() {
 		RestClient.Builder builder = RestClient.builder();
 		usda = MockRestServiceServer.bindTo(builder).build();
-		client = new UsdaClient(builder, "the-key");
+		client = new UsdaClient(builder, "the-key", Duration.ofSeconds(5));
 	}
 
 	@Test
