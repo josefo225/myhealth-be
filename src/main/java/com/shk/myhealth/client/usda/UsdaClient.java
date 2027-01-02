@@ -154,7 +154,10 @@ public class UsdaClient {
 		return cause instanceof RestClientResponseException ex && ex.getStatusCode().isSameCodeAs(status);
 	}
 
-	/** Any failure of the USDA is a {@link UsdaException}. Only its type is logged: the message has the URL, with the search. */
+	/**
+	 * Any failure of the USDA is a {@link UsdaException}. Only its type is logged: the message has the URL, with the
+	 * search.
+	 */
 	private static RuntimeException failure(Throwable cause) {
 		if (hasStatus(cause, HttpStatus.TOO_MANY_REQUESTS)) {
 			log.warn("USDA: too many requests in the last hour");

@@ -179,8 +179,10 @@ something different, this file wins.
 - **USDA foods:** without *Branded*, and without the ones that miss one of the four values (an empty value isn't a 0).
   The calories are the nutrient 1008, or 2048, or 2047. Always per 100 g, also liquids. Only the name and the
   portions can change, and their values are never updated from the USDA.
-- **The USDA's search** is apart from the user's list, only in English, with 5 seconds at most and no retries. Its key
-  goes in a header, and what the user searches is never in the logs.
+- **The USDA's search** is apart from the user's list, only in English. Its key goes in a header, and what the user
+  searches is never in the logs.
+- **The USDA's random 400:** sometimes it answers 400 to a correct request, so a 400 is repeated at once, up to two more times. No
+  other error is. A search or a food takes 5 seconds at most, with all its tries: then the one in progress is cancelled.
 - **Units:** metric only. A food is measured per 100 g or per 100 ml, and has its own list of named
   portions ("1 cup = 240 ml"). A new measure is data, never code.
 - **Labels:** the user types a label's amount and values as printed ("per 30 g"), and the backend converts
@@ -283,7 +285,9 @@ the owner's approval.
 
 - **App name and code:** `myhealth`. The code is the token's `aud` and never changes. Base package
   `com.shk.myhealth`, organized by layer: `config/`, `controller/`, `service/`, `repository/`,
-  `entity/`, `dto/request/`, `dto/response/`, `mapper/`, `exception/`.
+  `entity/`, `dto/request/`, `dto/response/`, `mapper/`, `exception/`, and `client/<name>/` for each service the app calls.
+- **Clients of other services:** `client/usda/` has the client, the records it returns and the exception it throws. The client is
+  a facade: the other service's JSON, codes and errors never leave the package.
 - **Ports (local):** API `8083`, monitoring (actuator) `8093`, database `5434`. The web app uses `5175`
   and gatekeeper `8081`. The monitoring port is never public.
 - **Settings:** production settings are environment variables, documented in the README. Required ones
